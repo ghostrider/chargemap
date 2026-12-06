@@ -29,6 +29,13 @@ UA = "ladepreise-scraper/1.0 (+Preistransparenz, AFIR Art. 20)"
 # --------------------------------------------------------------------------- helpers
 
 def _power_kw(conn: dict) -> float | None:
+    try:
+        return _power_kw_raw(conn)
+    except (TypeError, ValueError):
+        return None
+
+
+def _power_kw_raw(conn: dict) -> float | None:
     if conn.get("max_electric_power"):
         return round(float(conn["max_electric_power"]) / 1000.0, 1)
     v, a = conn.get("max_voltage") or conn.get("voltage"), conn.get("max_amperage") or conn.get("amperage")
@@ -109,6 +116,39 @@ def map_tariff(source: str, t: dict) -> dict:
     return n
 
 
+def feed_tariffs(writer, source, items):
+    bad = 0
+    for t in items:
+        try:
+            writer.tariff(map_tariff(source, t))
+        except Exception as exc:  # einzelner kaputter Eintrag stoppt nicht die Quelle
+            bad += 1
+            if bad <= 3:
+                log.warning("  Tarif %s übersprungen: %r", t.get("id") if isinstance(t, dict) else "?", exc)
+    if bad:
+        log.warning("  %d Tarife übersprungen", bad)
+
+
+def feed_locations(writer, source, items):
+    bad = 0
+    for loc in items:
+        try:
+            mapped = map_location(source, loc)
+        except Exception as exc:
+            bad += 1
+            if bad <= 3:
+                log.warning("  Standort %s übersprungen: %r", loc.get("id") if isinstance(loc, dict) else "?", exc)
+            continue
+        if not mapped:
+            continue
+        station, evses = mapped
+        writer.station(station)
+        for e in evses:
+            writer.evse(e)
+    if bad:
+        log.warning("  %d Standorte übersprungen", bad)
+
+
 # --------------------------------------------------------------------------- file source
 
 def _download(url: str, dest: Path, timeout=600):
@@ -161,16 +201,8 @@ class OcpiFileSource:
         with tempfile.TemporaryDirectory() as td:
             tmp = Path(td)
             if self.tariffs_url:
-                for t in iter_json_items(self._local(self.tariffs_url, tmp, "tariffs.json")):
-                    writer.tariff(map_tariff(self.name, t))
-            for loc in iter_json_items(self._local(self.locations_url, tmp, "locations.json")):
-                mapped = map_location(self.name, loc)
-                if not mapped:
-                    continue
-                station, evses = mapped
-                writer.station(station)
-                for e in evses:
-                    writer.evse(e)
+                feed_tariffs(writer, self.name, iter_json_items(self._local(self.tariffs_url, tmp, "tariffs.json")))
+            feed_locations(writer, self.name, iter_json_items(self._local(self.locations_url, tmp, "locations.json")))
 
 
 # --------------------------------------------------------------------------- API source
@@ -208,15 +240,8 @@ class OcpiApiSource:
 
     def run(self, writer):
         if self.tariffs_url:
-            for t in self._pages(self.tariffs_url):
-                writer.tariff(map_tariff(self.name, t))
-        for loc in self._pages(self.locations_url):
-            mapped = map_location(self.name, loc)
-            if mapped:
-                station, evses = mapped
-                writer.station(station)
-                for e in evses:
-                    writer.evse(e)
+            feed_tariffs(writer, self.name, self._pages(self.tariffs_url))
+        feed_locations(writer, self.name, self._pages(self.locations_url))
 
 
 def best_tariff_key(keys: list[str], tariffs: dict) -> str | None:

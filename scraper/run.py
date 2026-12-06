@@ -65,7 +65,7 @@ def main():
                 log.info("  ok: %d Stationen, %d Ladepunkte, %d Tarife", col.n_stations, col.n_evses, col.n_tariffs)
             except Exception as exc:  # eine kaputte Quelle stoppt die anderen nicht
                 err = f"{type(exc).__name__}: {exc}"[:300]
-                log.error("  Fehler: %s", err)
+                log.exception("  Fehler: %s", err)
                 col = None
         if col is None and cache.exists():
             col = Collector.load(cache)

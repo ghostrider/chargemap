@@ -33,8 +33,11 @@ def _incl_vat(pc: dict) -> float | None:
         price = price.get("excl_vat")
         if price is None:
             return None
-    vat = pc.get("vat") or 0
-    return round(float(price) * (1 + float(vat) / 100.0), 5)
+    try:
+        vat = float(pc.get("vat") or 0)
+        return round(float(price) * (1 + vat / 100.0), 5)
+    except (TypeError, ValueError):
+        return None
 
 
 def pick_text(texts, prefer=("de", "en")) -> str | None:
@@ -95,14 +98,17 @@ def normalize_ocpi_tariff(t: dict) -> dict:
     if out["idle_per_min"] is None:
         for el in elements:
             r = el.get("restrictions") or {}
-            if "min_duration" not in r:
+            if not r.get("min_duration"):
                 continue
             for pc in el.get("price_components") or []:
                 if pc.get("type") in ("TIME", "PARKING_TIME"):
                     p = _incl_vat(pc)
                     if p:
                         out["idle_per_min"] = round(p / 60.0, 5)
-                        out["idle_after_min"] = round(float(r["min_duration"]) / 60.0, 1)
+                        try:
+                            out["idle_after_min"] = round(float(r["min_duration"]) / 60.0, 1)
+                        except (TypeError, ValueError):
+                            pass
                         break
             if out["idle_per_min"] is not None:
                 break

@@ -68,6 +68,7 @@ function restoreParams() {
 
 // ---------------------------------------------------------------- Daten (statische JSON-Kacheln)
 const DATA = "data/";
+const MAX_SHOWN = 1000;   // mehr Marker/Karten machen die Seite träge
 let index = null;
 const tileCache = new Map();   // tile-id -> Promise<tile|null>
 const histCache = new Map();
@@ -183,8 +184,11 @@ function sortData(p) {
 function render(p, truncated) {
   sortData(p);
   const metric = p.sort === "estimate" ? "min_estimate" : "min_kwh_price";
-  const vals = data.map((s) => s[metric]).filter((v) => v != null);
-  const lo = Math.min(...vals), hi = Math.max(...vals);
+  const shown = data.slice(0, MAX_SHOWN);
+  const range = (arr, key) => arr.reduce(([lo, hi], x) => (x[key] == null ? [lo, hi] : [Math.min(lo, x[key]), Math.max(hi, x[key])]), [Infinity, -Infinity]);
+  const [lo, hi] = range(shown, metric);
+  const [plo, phi] = range(shown, "min_kwh_price");
+  const vals = shown.filter((x) => x[metric] != null);
 
   // Kennzahlen
   const acPrices = [], dcPrices = [];
@@ -193,18 +197,22 @@ function render(p, truncated) {
     (pt.power_type === "DC" ? dcPrices : acPrices).push(v);
   })));
   const cur = data.find((s) => s.currency)?.currency || "EUR";
-  const cheapest = data.filter((s) => s.min_kwh_price != null).sort((a, b) => a.min_kwh_price - b.min_kwh_price)[0];
+  const cheapest = data.reduce((best, x) => (x.min_kwh_price != null && (!best || x.min_kwh_price < best.min_kwh_price) ? x : best), null);
+  const sortLabel = { price: "günstigsten", estimate: "günstigsten", distance: "nächsten" }[p.sort];
+  const capMsg = data.length > MAX_SHOWN
+    ? `<div class="msg cap">${data.length.toLocaleString("de-DE")} Stationen im Umkreis – angezeigt werden die ${MAX_SHOWN.toLocaleString("de-DE")} ${sortLabel}. Umkreis verkleinern oder Filter setzen, um alle zu sehen. Die Kennzahlen gelten für alle.</div>`
+    : "";
   $("summary").innerHTML = data.length ? `
-    <div class="kpi">Stationen<b>${data.length}${truncated ? "+" : ""}</b></div>
+    <div class="kpi">Stationen<b>${data.length.toLocaleString("de-DE")}</b></div>
     <div class="kpi">Günstigste<b>${money(cheapest?.min_kwh_price, cur)}</b></div>
     <div class="kpi">Median AC<b>${money(median(acPrices), cur)}</b></div>
-    <div class="kpi">Median DC<b>${money(median(dcPrices), cur)}</b></div>`
+    <div class="kpi">Median DC<b>${money(median(dcPrices), cur)}</b></div>${capMsg}`
     : '<div class="msg">Keine Stationen im Umkreis gefunden. Radius vergrössern oder Filter lockern.</div>';
   $("legend").hidden = !vals.length;
 
   // Karte
   layer.clearLayers(); markers.clear();
-  data.forEach((s) => {
+  shown.forEach((s) => {
     const v = s[metric];
     const col = colorFor(v, lo, hi);
     const label = v == null ? "?" : p.sort === "estimate" ? Math.round(v) + "€" : num(v, 2);
@@ -217,13 +225,14 @@ function render(p, truncated) {
   // Liste
   const list = $("list"); list.innerHTML = "";
   const tpl = $("cardTpl");
-  data.forEach((s) => {
+  const frag = document.createDocumentFragment();
+  shown.forEach((s) => {
     const li = tpl.content.firstElementChild.cloneNode(true);
     li.dataset.id = s.id;
     const priceBox = li.querySelector(".price");
     priceBox.querySelector("b").textContent = s.min_kwh_price == null ? "k. A." : num(s.min_kwh_price, 2);
     priceBox.querySelector("small").textContent = s.min_kwh_price == null ? "kein Preis" : (s.currency || "EUR") + "/kWh";
-    const col = colorFor(s.min_kwh_price, Math.min(...data.map((x) => x.min_kwh_price ?? Infinity)), Math.max(...data.map((x) => x.min_kwh_price ?? -Infinity)));
+    const col = colorFor(s.min_kwh_price, plo, phi);
     if (col) priceBox.style.background = col;
     li.querySelector(".name").textContent = s.name || s.address || "Ladestation";
     li.querySelector(".sub").textContent = [s.operator, [s.address, s.city].filter(Boolean).join(", "), num(s.distance_km, 1) + " km"].filter(Boolean).join(" · ");
@@ -239,9 +248,10 @@ function render(p, truncated) {
     if (s.min_kwh_price != null && s.max_kwh_price != null && s.max_kwh_price > s.min_kwh_price) addChip(`bis ${num(s.max_kwh_price, 2)}`);
     li.querySelector(".est").innerHTML = s.min_estimate == null ? "" : `≈ ${p.kwh} kWh<b>${esc(money(s.min_estimate, s.currency))}</b>`;
     li.querySelector(".head").addEventListener("click", () => select(s.id, false));
-    list.append(li);
+    frag.append(li);
   });
-  if (selectedId && data.some((s) => s.id === selectedId)) select(selectedId, false, true);
+  list.append(frag);
+  if (selectedId && shown.some((s) => s.id === selectedId)) select(selectedId, false, true);
 }
 
 function detailHtml(s, p) {

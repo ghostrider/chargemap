@@ -65,6 +65,10 @@ jobs:
           path: state
           key: state-${{ github.run_id }}
 
+      # Cache-Busting: Browser laden nach jedem Deploy sofort die neue app.js/style.css
+      - name: Versionsnummer an Skripte hängen
+        run: sed -i "s/app\.js\"/app.js?v=${GITHUB_SHA::8}\"/; s/style\.css\"/style.css?v=${GITHUB_SHA::8}\"/" web/index.html
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web

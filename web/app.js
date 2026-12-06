@@ -39,6 +39,7 @@ function money(v, cur = "EUR", digits = 2) {
   catch { return v.toFixed(digits) + " " + (cur || ""); }
 }
 const num = (v, d = 2) => (v == null ? "–" : v.toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d }));
+const isFree = (s) => s.min_kwh_price === 0 && (s.min_estimate ?? 0) === 0;
 const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 function colorFor(v, lo, hi) {
@@ -140,12 +141,16 @@ const tile_of = (lat, lon) => `${Math.floor(lat / index.tile_deg)}_${Math.floor(
 let loadTimer = null, loadSeq = 0;
 function scheduleLoad() { clearTimeout(loadTimer); loadTimer = setTimeout(load, 200); }
 
+let lastFit = "";
 async function load() {
   const p = params();
+  const fitKey = String(p.radius);   // Klick in die Karte verschiebt nur, Radiusänderung zoomt
+  const fitNeeded = fitKey !== lastFit;
   store.set("params", p); store.set("center", center);
   $("radiusOut").textContent = p.radius + " km";
   circle.setLatLng([center.lat, center.lon]).setRadius(p.radius * 1000);
   centerMarker.setLatLng([center.lat, center.lon]);
+  if (fitNeeded) { lastFit = fitKey; map.fitBounds(circle.getBounds(), { padding: [20, 20] }); }
   const seq = ++loadSeq;
   $("summary").innerHTML = '<div class="msg">Lade Preise …</div>';
   try {
@@ -204,7 +209,7 @@ function render(p, truncated) {
     : "";
   $("summary").innerHTML = data.length ? `
     <div class="kpi">Stationen<b>${data.length.toLocaleString("de-DE")}</b></div>
-    <div class="kpi">Günstigste<b>${money(cheapest?.min_kwh_price, cur)}</b></div>
+    <div class="kpi">Günstigste<b>${cheapest && isFree(cheapest) ? "gratis" : money(cheapest?.min_kwh_price, cur)}</b></div>
     <div class="kpi">Median AC<b>${money(median(acPrices), cur)}</b></div>
     <div class="kpi">Median DC<b>${money(median(dcPrices), cur)}</b></div>${capMsg}`
     : '<div class="msg">Keine Stationen im Umkreis gefunden. Radius vergrössern oder Filter lockern.</div>';
@@ -215,7 +220,7 @@ function render(p, truncated) {
   shown.forEach((s) => {
     const v = s[metric];
     const col = colorFor(v, lo, hi);
-    const label = v == null ? "?" : p.sort === "estimate" ? Math.round(v) + "€" : num(v, 2);
+    const label = v == null ? "?" : isFree(s) ? "gratis" : p.sort === "estimate" ? Math.round(v) + "€" : num(v, 2);
     const icon = L.divIcon({ className: "", html: `<div class="pin ${v == null ? "nop" : ""}" style="${col ? "background:" + col : ""}">${esc(label)}</div>`, iconSize: [0, 0] });
     const m = L.marker([s.lat, s.lon], { icon, title: s.name || "" }).addTo(layer);
     m.on("click", () => select(s.id, true));
@@ -230,8 +235,8 @@ function render(p, truncated) {
     const li = tpl.content.firstElementChild.cloneNode(true);
     li.dataset.id = s.id;
     const priceBox = li.querySelector(".price");
-    priceBox.querySelector("b").textContent = s.min_kwh_price == null ? "k. A." : num(s.min_kwh_price, 2);
-    priceBox.querySelector("small").textContent = s.min_kwh_price == null ? "kein Preis" : (s.currency || "EUR") + "/kWh";
+    priceBox.querySelector("b").textContent = s.min_kwh_price == null ? "k. A." : isFree(s) ? "gratis" : num(s.min_kwh_price, 2);
+    priceBox.querySelector("small").textContent = s.min_kwh_price == null ? "kein Preis" : isFree(s) ? "0 €/kWh" : (s.currency || "EUR") + "/kWh";
     const col = colorFor(s.min_kwh_price, plo, phi);
     if (col) priceBox.style.background = col;
     li.querySelector(".name").textContent = s.name || s.address || "Ladestation";
@@ -320,6 +325,7 @@ async function showHistory(key, el, cur, tile) {
 // ---------------------------------------------------------------- Standort
 function setCenter(lat, lon, zoom) {
   center = { lat: +lat, lon: +lon };
+  if (zoom != null) lastFit = "";   // Ortssuche/Standort: auf den Umkreis zoomen
   map.setView([center.lat, center.lon], zoom ?? map.getZoom());
   scheduleLoad();
 }

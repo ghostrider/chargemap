@@ -1,0 +1,80 @@
+# Holt stündlich die Ladetarife und veröffentlicht web/ auf GitHub Pages.
+# Einmalig: Repo -> Settings -> Pages -> Source: "GitHub Actions".
+# Zugangsdaten (z.B. Mobilithek) als Repository-Secrets hinterlegen.
+name: Ladepreise aktualisieren
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+
+      # Zwischenspeicher + Preisverlauf vom letzten Lauf wiederherstellen
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      # Mobilithek-Zertifikat aus Secrets (PEM-Inhalt) in Dateien schreiben
+      - name: Zertifikat
+        env:
+          CERT_PEM: ${{ secrets.MOBILITHEK_CERT_PEM }}
+          KEY_PEM: ${{ secrets.MOBILITHEK_KEY_PEM }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/mt"
+          printf '%s' "$CERT_PEM" > "$RUNNER_TEMP/mt/cert.pem"
+          printf '%s' "$KEY_PEM"  > "$RUNNER_TEMP/mt/key.pem"
+          chmod 600 "$RUNNER_TEMP/mt/"*.pem
+
+      - name: Scraper
+        env:
+          MOBILITHEK_CERT: ${{ runner.temp }}/mt/cert.pem
+          MOBILITHEK_KEY: ${{ runner.temp }}/mt/key.pem
+          MOBILITHEK_KEY_PASSWORD: ${{ secrets.MOBILITHEK_KEY_PASSWORD }}
+          OCPI_TOKEN: ${{ secrets.OCPI_TOKEN }}
+        run: python -m scraper.run --out web/data --state state
+
+      - name: Zertifikat entfernen
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/mt"
+
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: state
+          key: state-${{ github.run_id }}
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

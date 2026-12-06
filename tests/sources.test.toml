@@ -1,0 +1,14 @@
+# Testdaten -> Webseite zeigt ein Demo-Banner
+demo = true
+
+[[source]]
+name = "ndw"
+type = "ocpi_file"
+locations_url = "tests/fixtures/locations.json.gz"
+tariffs_url   = "tests/fixtures/tariffs.json.gz"
+
+[[source]]
+name = "datex-test"
+type = "datex2"
+static_url  = "tests/fixtures/afir_static_beispiel.json"
+dynamic_url = "tests/fixtures/afir_dynamic_beispiel.json"

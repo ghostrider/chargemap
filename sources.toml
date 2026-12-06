@@ -1,0 +1,46 @@
+# Datenquellen für den Scraper.
+# Werte mit "env:NAME" werden aus Umgebungsvariablen gelesen (Tokens, Zertifikate).
+
+# --- Niederlande: NDW National Access Point -------------------------------------
+# Komplett offen, ohne Registrierung. OCPI-Locations + OCPI-Tarife, mehrmals täglich aktualisiert.
+[[source]]
+name = "ndw"
+type = "ocpi_file"
+enabled = true
+locations_url = "https://opendata.ndw.nu/charging_point_locations_ocpi.json.gz"
+tariffs_url   = "https://opendata.ndw.nu/charging_point_tariffs_ocpi.json.gz"
+
+# --- Deutschland: Mobilithek (DATEX II, deutsches AFIR-Recharging-Profil) -------
+# Voraussetzungen: registrierte Organisation, Abonnement je Angebot (Freigabe durch
+# den Betreiber), Maschinenzertifikat als PEM (siehe README).
+# Je Betreiber zwei Abonnements: statisch + dynamisch. Eingetragen wird die
+# Abonnement-ID (unter "Meine Abonnements"), nicht die ID des Angebots.
+[[source]]
+name = "mobilithek"
+type = "mobilithek"
+enabled = false
+cert = "env:MOBILITHEK_CERT"            # Pfad zu cert.pem (Zertifikat + Kette)
+key  = "env:MOBILITHEK_KEY"             # Pfad zu key.pem
+cert_password = "env:MOBILITHEK_KEY_PASSWORD"   # leer lassen, wenn der Schlüssel unverschlüsselt ist
+offers = [
+  # { name = "evry",    static = 1234567890, dynamic = 1234567891 },
+  # { name = "inergia", static = 1234567892, dynamic = 1234567893 },
+]
+
+# --- Einzelne DATEX-II-Dateien oder URLs (z.B. eigene Abzüge, Tests) -------------
+[[source]]
+name = "datex-datei"
+type = "datex2"
+enabled = false
+static_url  = "pfad/zum/statischen-abzug.json"
+dynamic_url = "pfad/zum/dynamischen-abzug.json"
+
+# --- Generisch: beliebiger OCPI-2.2.1/2.3-Endpunkt -----------------------------
+# z.B. ein Betreiber oder ein NAP mit OCPI-Pull-Schnittstelle (Finnland, Irland, …).
+[[source]]
+name = "ocpi-beispiel"
+type = "ocpi_api"
+enabled = false
+locations_url = "https://example-cpo.eu/ocpi/cpo/2.2.1/locations"
+tariffs_url   = "https://example-cpo.eu/ocpi/cpo/2.2.1/tariffs"
+token = "env:OCPI_TOKEN"

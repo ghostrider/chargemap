@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladepreise – was Laden hier wirklich kostet</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="bolt">⚡</span> Ladepreise <small>Ad-hoc-Tarife nach AFIR · offen &amp; vergleichbar</small></div>
+  <div class="status" id="dataStatus">…</div>
+</header>
+
+<div class="demo" id="demoBanner" hidden><b>Demo-Daten:</b> Stationen und Preise sind erfunden (Raum Utrecht) bzw. stammen aus den offiziellen Beispieldateien der Mobilithek (Raum Aachen). Echte Preise erscheinen, sobald der Scraper mit echten Quellen läuft.</div>
+
+<main class="layout">
+  <aside class="panel">
+    <form class="controls" id="controls" autocomplete="off">
+      <div class="search">
+        <input id="q" type="search" placeholder="Adresse oder Ort suchen …" aria-label="Ort suchen">
+        <button type="submit" title="Suchen">Suchen</button>
+        <button type="button" id="locate" title="Meinen Standort verwenden">◎</button>
+      </div>
+
+      <label class="row">
+        <span>Umkreis</span>
+        <input id="radius" type="range" min="1" max="50" step="1" value="5">
+        <output id="radiusOut">5 km</output>
+      </label>
+
+      <div class="grid2">
+        <label>Stromart
+          <select id="ptype">
+            <option value="">alle</option>
+            <option value="AC">AC (Normalladen)</option>
+            <option value="DC">DC (Schnellladen)</option>
+          </select>
+        </label>
+        <label>Stecker
+          <select id="connector">
+            <option value="">alle</option>
+            <option value="IEC_62196_T2">Typ 2</option>
+            <option value="IEC_62196_T2_COMBO">CCS</option>
+            <option value="CHADEMO">CHAdeMO</option>
+            <option value="DOMESTIC_F">Schuko</option>
+          </select>
+        </label>
+        <label>Min. Leistung
+          <select id="minkw">
+            <option value="0">egal</option>
+            <option value="11">≥ 11 kW</option>
+            <option value="22">≥ 22 kW</option>
+            <option value="50">≥ 50 kW</option>
+            <option value="150">≥ 150 kW</option>
+          </select>
+        </label>
+        <label>Sortierung
+          <select id="sort">
+            <option value="price">Preis pro kWh</option>
+            <option value="estimate">Kosten Ladevorgang</option>
+            <option value="distance">Entfernung</option>
+          </select>
+        </label>
+      </div>
+
+      <fieldset class="estimate">
+        <legend>Kostenschätzung</legend>
+        <label>Lademenge <input id="kwh" type="number" min="1" max="200" value="30"> kWh</label>
+        <label>Auto lädt max. <input id="carkw" type="number" min="1" max="1000" value="150"> kW</label>
+      </fieldset>
+
+      <label class="check"><input id="onlyPriced" type="checkbox" checked> nur Stationen mit veröffentlichtem Preis</label>
+    </form>
+
+    <section class="summary" id="summary"></section>
+    <ol class="list" id="list"></ol>
+  </aside>
+
+  <section class="mapwrap"><div id="map"></div>
+    <div class="legend" id="legend" hidden>
+      <span>günstig</span><i class="bar"></i><span>teuer</span>
+    </div>
+  </section>
+</main>
+
+<template id="cardTpl">
+  <li class="card">
+    <button class="head" type="button">
+      <div class="price"><b></b><small>/kWh</small></div>
+      <div class="meta">
+        <div class="name"></div>
+        <div class="sub"></div>
+        <div class="chips"></div>
+      </div>
+      <div class="est"></div>
+    </button>
+    <div class="detail" hidden></div>
+  </li>
+</template>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -84,12 +84,9 @@ Umgebungsvariable bzw. GitHub-Secret setzen, nie direkt in die Datei schreiben.
 
 1. **Konto und Organisation:** Konto auf mobilithek.info anlegen und unter *Organisation registrieren*
    eine Organisation beantragen. Die Mobilithek prüft und schaltet sie frei.
-2. **Maschinenzertifikat:** In der Administration der Organisation beantragen. Es kommt per E-Mail,
-   das Passwort per SMS an die hinterlegte Mobilnummer. Eine `.p12`-Datei in PEM umwandeln:
-   ```bash
-   openssl pkcs12 -in zertifikat.p12 -clcerts -nokeys -out cert.pem
-   openssl pkcs12 -in zertifikat.p12 -nocerts -nodes -out key.pem   # -nodes: Schlüssel unverschlüsselt
-   ```
+2. **Maschinenzertifikat:** Unter *Meine Organisation → Maschinenkonten* ein Maschinenkonto anlegen und
+   „Zertifikat beantragen“ wählen. Die `.p12`-Datei kommt per E-Mail, das Passwort per SMS. Der Scraper liest
+   die `.p12` direkt, eine Umwandlung ist nicht nötig.
 3. **Abonnieren:** Unter *Datenangebote → Tank- und Ladestationen* nach „AFIR recharging“ suchen.
    Je Betreiber gibt es ein statisches (`…-stat-…`) und ein dynamisches (`…-dyn-…`) Angebot. Beide abonnieren.
    Der Betreiber muss das Abo freigeben.
@@ -98,9 +95,10 @@ Umgebungsvariable bzw. GitHub-Secret setzen, nie direkt in die Datei schreiben.
    ```toml
    offers = [ { name = "evry", static = 1234567890, dynamic = 1234567891 } ]
    ```
-5. **Lokal:** `MOBILITHEK_CERT=cert.pem MOBILITHEK_KEY=key.pem python -m scraper.run`
-   **GitHub Actions:** Den Inhalt von `cert.pem` und `key.pem` als Secrets `MOBILITHEK_CERT_PEM` und
-   `MOBILITHEK_KEY_PEM` anlegen (optional `MOBILITHEK_KEY_PASSWORD`).
+5. **Lokal:** `MOBILITHEK_P12=zertifikat.p12 MOBILITHEK_P12_PASSWORD=… python -m scraper.run`
+   **GitHub Actions:** Zwei Repository-Secrets anlegen (*Settings → Secrets and variables → Actions*):
+   `MOBILITHEK_P12_BASE64` mit dem Inhalt von `base64 -i zertifikat.p12` (macOS) bzw. `base64 -w0 zertifikat.p12` (Linux)
+   und `MOBILITHEK_P12_PASSWORD` mit dem Passwort aus der SMS.
 
 Der Scraper holt Daten per Client-Pull (`https://mobilithek.info:8443/mobilithek/api/V1.0/subscription?subscriptionID=…`)
 über die ETag-Kette: Beim ersten Mal ab dem ältesten Paket im Puffer, danach nur noch neue Pakete.

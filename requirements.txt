@@ -1,2 +1,3 @@
 httpx>=0.27
 ijson>=3.2
+cryptography>=42

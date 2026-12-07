@@ -36,28 +36,12 @@ jobs:
           key: state-${{ github.run_id }}
           restore-keys: state-
 
-      # Mobilithek-Zertifikat aus Secrets (PEM-Inhalt) in Dateien schreiben
-      - name: Zertifikat
-        env:
-          CERT_PEM: ${{ secrets.MOBILITHEK_CERT_PEM }}
-          KEY_PEM: ${{ secrets.MOBILITHEK_KEY_PEM }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/mt"
-          printf '%s' "$CERT_PEM" > "$RUNNER_TEMP/mt/cert.pem"
-          printf '%s' "$KEY_PEM"  > "$RUNNER_TEMP/mt/key.pem"
-          chmod 600 "$RUNNER_TEMP/mt/"*.pem
-
       - name: Scraper
         env:
-          MOBILITHEK_CERT: ${{ runner.temp }}/mt/cert.pem
-          MOBILITHEK_KEY: ${{ runner.temp }}/mt/key.pem
-          MOBILITHEK_KEY_PASSWORD: ${{ secrets.MOBILITHEK_KEY_PASSWORD }}
+          MOBILITHEK_P12_BASE64: ${{ secrets.MOBILITHEK_P12_BASE64 }}
+          MOBILITHEK_P12_PASSWORD: ${{ secrets.MOBILITHEK_P12_PASSWORD }}
           OCPI_TOKEN: ${{ secrets.OCPI_TOKEN }}
         run: python -m scraper.run --out web/data --state state
-
-      - name: Zertifikat entfernen
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/mt"
 
       - uses: actions/cache/save@v4
         if: always()

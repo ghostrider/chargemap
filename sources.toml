@@ -19,9 +19,10 @@ tariffs_url   = "https://opendata.ndw.nu/charging_point_tariffs_ocpi.json.gz"
 name = "mobilithek"
 type = "mobilithek"
 enabled = false
-cert = "env:MOBILITHEK_CERT"            # Pfad zu cert.pem (Zertifikat + Kette)
-key  = "env:MOBILITHEK_KEY"             # Pfad zu key.pem
-cert_password = "env:MOBILITHEK_KEY_PASSWORD"   # leer lassen, wenn der Schlüssel unverschlüsselt ist
+# Zertifikat aus der Mobilithek: die .p12-Datei direkt (lokal) oder als Base64 (GitHub-Secret)
+p12           = "env:MOBILITHEK_P12"          # Pfad zur .p12-Datei (lokal)
+p12_base64    = "env:MOBILITHEK_P12_BASE64"   # Inhalt der .p12 als Base64 (GitHub Actions)
+cert_password = "env:MOBILITHEK_P12_PASSWORD" # Passwort aus der SMS
 offers = [
   # { name = "evry",    static = 1234567890, dynamic = 1234567891 },
   # { name = "inergia", static = 1234567892, dynamic = 1234567893 },

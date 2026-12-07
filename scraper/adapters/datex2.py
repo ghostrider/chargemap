@@ -422,6 +422,30 @@ class DatexIISource:
 
 # --------------------------------------------------------------------------- Mobilithek-Pull
 
+def load_p12(ctx: ssl.SSLContext, path=None, b64=None, password=None):
+    """Lädt ein PKCS#12-Zertifikat in den SSL-Kontext (über kurzlebige PEM-Dateien mit Rechten 600)."""
+    import base64
+    import os
+    import tempfile
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.serialization import pkcs12
+
+    data = Path(path).read_bytes() if path else base64.b64decode(b64)
+    key, cert, extra = pkcs12.load_key_and_certificates(data, password.encode() if password else None)
+    chain = cert.public_bytes(serialization.Encoding.PEM) + b"".join(
+        c.public_bytes(serialization.Encoding.PEM) for c in (extra or []))
+    key_pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                serialization.NoEncryption())
+    with tempfile.TemporaryDirectory() as td:
+        cp, kp = Path(td) / "c.pem", Path(td) / "k.pem"
+        for f, b in ((cp, chain), (kp, key_pem)):
+            f.touch(mode=0o600)
+            f.write_bytes(b)
+        ctx.load_cert_chain(str(cp), str(kp))
+    log.info("  Zertifikat geladen: %s, gültig bis %s", cert.subject.rfc4514_string(),
+             cert.not_valid_after_utc.date())
+
+
 class MobilithekSource:
     """Client-Pull an der Mobilithek (TSSB 6.2.1) mit ETag-Kette.
 
@@ -432,11 +456,13 @@ class MobilithekSource:
     Stand (ETag, letzter statischer Abzug, aufgelaufene Dynamik) liegt in state/.
     """
 
-    def __init__(self, name, offers, cert=None, key=None, cert_password=None, base_url=MOBILITHEK_PULL,
-                 state_dir="state", max_packages=2000, **_):
+    def __init__(self, name, offers, cert=None, key=None, cert_password=None, p12=None, p12_base64=None,
+                 base_url=MOBILITHEK_PULL, state_dir="state", max_packages=2000, **_):
         self.name, self.offers, self.base = name, offers, base_url
         self.ssl = ssl.create_default_context()
-        if cert:  # PEM: Zertifikat(+Kette) und privater Schlüssel, siehe README
+        if p12 or p12_base64:   # .p12 direkt aus der Mobilithek (Datei oder Base64 aus einem Secret)
+            load_p12(self.ssl, p12, p12_base64, cert_password)
+        elif cert:              # oder PEM: Zertifikat(+Kette) und privater Schlüssel
             self.ssl.load_cert_chain(cert, key, cert_password)
         self.state = Path(state_dir) / "mobilithek"
         self.max_packages = int(max_packages)

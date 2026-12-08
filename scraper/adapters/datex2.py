@@ -19,6 +19,7 @@ import json
 import logging
 import re
 import ssl
+import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -457,8 +458,11 @@ class MobilithekSource:
     """
 
     def __init__(self, name, offers, cert=None, key=None, cert_password=None, p12=None, p12_base64=None,
-                 base_url=MOBILITHEK_PULL, state_dir="state", max_packages=2000, **_):
+                 base_url=MOBILITHEK_PULL, state_dir="state", max_packages=2000,
+                 max_seconds=90, long_poll_seconds=15, **_):
         self.name, self.offers, self.base = name, offers, base_url
+        self.max_seconds = float(max_seconds)          # Zeitbudget je Abo und Lauf
+        self.long_poll_seconds = float(long_poll_seconds)  # hält der Server so lange, sind wir aktuell
         self.ssl = ssl.create_default_context()
         if p12 or p12_base64:   # .p12 direkt aus der Mobilithek (Datei oder Base64 aus einem Secret)
             load_p12(self.ssl, p12, p12_base64, cert_password)
@@ -474,13 +478,19 @@ class MobilithekSource:
         """Generator über neue Pakete eines Abos; merkt sich den ETag."""
         sp = self.state / f"{sub_id}.etag.json"
         st = json.loads(sp.read_text()) if sp.exists() else {}
+        t0, n = time.monotonic(), 0
         for _ in range(self.max_packages):
+            if time.monotonic() - t0 > self.max_seconds:
+                log.info("  %s: Zeitbudget erreicht nach %d Paketen, Rest im nächsten Lauf", sub_id, n)
+                break
             h = {"Accept-Encoding": "gzip"}
             if st.get("etag"):
                 h["If-None-Match"] = st["etag"]
             else:
                 h["If-Modified-Since"] = st.get("last_modified") or EPOCH
+            t_req = time.monotonic()
             r = client.get(self.base, params={"subscriptionID": sub_id}, headers=h)
+            waited = time.monotonic() - t_req
             if r.status_code in (204, 304):
                 break
             if r.status_code == 404 and st.get("etag"):
@@ -492,9 +502,13 @@ class MobilithekSource:
                 raise RuntimeError(f"HTTP {r.status_code} für Abo {sub_id}: {body}")
             st = {"etag": r.headers.get("ETag"), "last_modified": r.headers.get("Last-Modified")}
             yield load_doc(r.content)
+            n += 1
             sp.parent.mkdir(parents=True, exist_ok=True)
             sp.write_text(json.dumps(st))
             if not st["etag"]:   # ohne ETag (Legacy) nur ein Paket je Lauf
+                break
+            if waited > self.long_poll_seconds:
+                # Server hat auf neue Daten gewartet (Long-Poll): wir sind auf aktuellem Stand
                 break
 
     def run(self, writer):

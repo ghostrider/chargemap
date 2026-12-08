@@ -41,6 +41,7 @@ def main():
     ap.add_argument("--source", action="append", help="nur diese Quelle(n) neu abrufen")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # keine Zeile pro HTTP-Anfrage
 
     with open(args.config, "rb") as fh:
         cfg = tomllib.load(fh)

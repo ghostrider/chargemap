@@ -464,6 +464,9 @@ class MobilithekSource:
             load_p12(self.ssl, p12, p12_base64, cert_password)
         elif cert:              # oder PEM: Zertifikat(+Kette) und privater Schlüssel
             self.ssl.load_cert_chain(cert, key, cert_password)
+        else:
+            log.warning("  Kein Mobilithek-Zertifikat gesetzt (MOBILITHEK_P12_BASE64 / MOBILITHEK_P12 leer) "
+                        "– Abrufe werden abgelehnt")
         self.state = Path(state_dir) / "mobilithek"
         self.max_packages = int(max_packages)
 
@@ -484,7 +487,9 @@ class MobilithekSource:
                 log.warning("  %s: ETag unbekannt (Puffer abgelaufen) – starte neu", sub_id)
                 st = {}
                 continue
-            r.raise_for_status()
+            if r.status_code >= 400:
+                body = " ".join(r.text.split())[:200]
+                raise RuntimeError(f"HTTP {r.status_code} für Abo {sub_id}: {body}")
             st = {"etag": r.headers.get("ETag"), "last_modified": r.headers.get("Last-Modified")}
             yield load_doc(r.content)
             sp.parent.mkdir(parents=True, exist_ok=True)

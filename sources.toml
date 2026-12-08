@@ -24,12 +24,19 @@ p12           = "env:MOBILITHEK_P12"          # Pfad zur .p12-Datei (lokal)
 p12_base64    = "env:MOBILITHEK_P12_BASE64"   # Inhalt der .p12 als Base64 (GitHub Actions)
 cert_password = "env:MOBILITHEK_P12_PASSWORD" # Passwort aus der SMS
 offers = [
+  { name = "enbw",       static = 1067222311135576064, dynamic = 1067222082122399744 },
+  { name = "tesla",      static = 1067222790406283264, dynamic = 1067222541050511360 },
+  { name = "ewe",        static = 1067222936799903744, dynamic = 1067223181466206208 },
+  { name = "virta",      static = 1067223542537093120, dynamic = 1067223326450761728 },
+  { name = "vw",         static = 1067223901607436288, dynamic = 1067223687571931136 },
   { name = "evry",       static = 1066849565054738432, dynamic = 1066849774715207680 },
   { name = "m8mit",      static = 1066850685328171008, dynamic = 1066850706022866944 },
   { name = "parklade",   static = 1066850643527532544, dynamic = 1066850664008351744 },
   { name = "goetzinger", static = 1066850556684468224 },  # dynamisch beantragt: 1066850156338184192
-  # beantragt: X4Energy Ladepark Netphen 1066850725996142592
-  # nur dynamisch abonniert, statisch fehlt noch: PUMP 1066850620437921792
+  # Nur ein Teil abonniert, Gegenstück fehlt noch:
+  #   Eco-Movement dynamisch 1067224047954935808 (statisch noch nicht abonniert)
+  #   PUMP dynamisch 1066850620437921792 (statisch noch nicht abonniert)
+  # Beantragt, wartet auf Freigabe: X4Energy Ladepark Netphen 1066850725996142592
 ]
 
 # --- Einzelne DATEX-II-Dateien oder URLs (z.B. eigene Abzüge, Tests) -------------

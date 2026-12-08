@@ -43,3 +43,15 @@ with tempfile.TemporaryDirectory() as td:
         assert ev["status"] == "AVAILABLE" and t["energy_per_kwh"] == 0.42
     assert calls[0][1] == '"111-0"', calls  # zweiter Lauf setzt am gespeicherten ETag an
 print("ok")
+
+# Ein Angebot mit Fehler (z.B. Abo noch nicht freigegeben) darf die anderen nicht stoppen
+def handler403(req):
+    if req.url.params["subscriptionID"] == "333":
+        return httpx.Response(403, text="forbidden")
+    return handler(req)
+httpx.Client = lambda **kw: orig(transport=httpx.MockTransport(handler403), **{k: v for k, v in kw.items() if k != "verify"})
+with tempfile.TemporaryDirectory() as td:
+    src = datex2.MobilithekSource("mobilithek", [{"name": "kaputt", "static": 333}, {"name": "muster", "static": 111, "dynamic": 222}], state_dir=td)
+    col = Collector("mobilithek"); src.run(col)
+    assert col.n_stations > 0, "gutes Angebot fehlt"
+    print("Fehler-Isolation ok:", col.n_stations, "Stationen trotz kaputtem Angebot")

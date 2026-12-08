@@ -26,7 +26,7 @@ import httpx
 
 log = logging.getLogger(__name__)
 
-MOBILITHEK_PULL = "https://mobilithek.info:8443/mobilithek/api/V1.0/subscription"
+MOBILITHEK_PULL = "https://mobilithek.info:8443/mobilithek/api/v1.0/subscription"
 EPOCH = "Thu, 01 Jan 1970 00:00:00 GMT"
 
 STATUS_MAP = {  # DATEX II -> OCPI-ähnlich (so zeigt es die Webseite an)
@@ -495,27 +495,40 @@ class MobilithekSource:
     def run(self, writer):
         self.state.mkdir(parents=True, exist_ok=True)
         with httpx.Client(verify=self.ssl, timeout=300) as client:
+            ok = 0
             for offer in self.offers:
                 oname = offer.get("name") or str(offer["static"])
-                src = f"{self.name}:{oname}"
-                # statisch: letztes Paket gewinnt, auf Platte behalten
-                spath = self.state / f"{offer['static']}.static.json.gz"
-                for doc in self._pull(client, offer["static"], "static"):
-                    with gzip.open(spath, "wt", encoding="utf-8") as fh:
-                        json.dump(doc, fh)
-                if not spath.exists():
-                    log.warning("  %s: noch kein statischer Abzug", oname)
-                    continue
-                with gzip.open(spath, "rt", encoding="utf-8") as fh:
-                    static = list(parse_static(json.load(fh), src))
-                # dynamisch: Snapshot + Deltas zusammenführen
-                dyn = {}
-                if offer.get("dynamic"):
-                    dpath = self.state / f"{offer['dynamic']}.dyn.json"
-                    dyn = json.loads(dpath.read_text()) if dpath.exists() else {}
-                    for doc in self._pull(client, offer["dynamic"], "dynamic"):
-                        for ref, entry in parse_dynamic(doc).items():
-                            dyn[ref] = {**dyn.get(ref, {}), **entry}
-                    dpath.write_text(json.dumps(dyn))
-                apply_dynamic(writer, static, dyn, src)
-                log.info("  %s: %d Stationen, %d Status", oname, len(static), len(dyn))
+                try:
+                    self._run_offer(client, writer, offer, oname)
+                    ok += 1
+                except Exception as exc:  # ein Betreiber stoppt nicht die anderen
+                    log.error("  %s: %s: %s", oname, type(exc).__name__, exc)
+            if self.offers and not ok:
+                raise RuntimeError("kein Mobilithek-Angebot konnte abgerufen werden")
+
+    def _run_offer(self, client, writer, offer, oname):
+        src = f"{self.name}:{oname}"
+        # statisch: letztes Paket gewinnt, auf Platte behalten
+        spath = self.state / f"{offer['static']}.static.json.gz"
+        for doc in self._pull(client, offer["static"], "static"):
+            with gzip.open(spath, "wt", encoding="utf-8") as fh:
+                json.dump(doc, fh)
+        if not spath.exists():
+            log.warning("  %s: noch kein statischer Abzug", oname)
+            return
+        with gzip.open(spath, "rt", encoding="utf-8") as fh:
+            static = list(parse_static(json.load(fh), src))
+        # dynamisch: Snapshot + Deltas zusammenführen
+        dyn = {}
+        if offer.get("dynamic"):
+            dpath = self.state / f"{offer['dynamic']}.dyn.json"
+            dyn = json.loads(dpath.read_text()) if dpath.exists() else {}
+            try:
+                for doc in self._pull(client, offer["dynamic"], "dynamic"):
+                    for ref, entry in parse_dynamic(doc).items():
+                        dyn[ref] = {**dyn.get(ref, {}), **entry}
+            except Exception as exc:  # ohne Dynamik trotzdem die statischen Preise zeigen
+                log.warning("  %s: dynamische Daten nicht abrufbar: %s", oname, exc)
+            dpath.write_text(json.dumps(dyn))
+        apply_dynamic(writer, static, dyn, src)
+        log.info("  %s: %d Stationen, %d Status", oname, len(static), len(dyn))

@@ -18,14 +18,18 @@ tariffs_url   = "https://opendata.ndw.nu/charging_point_tariffs_ocpi.json.gz"
 [[source]]
 name = "mobilithek"
 type = "mobilithek"
-enabled = false
+enabled = true
 # Zertifikat aus der Mobilithek: die .p12-Datei direkt (lokal) oder als Base64 (GitHub-Secret)
 p12           = "env:MOBILITHEK_P12"          # Pfad zur .p12-Datei (lokal)
 p12_base64    = "env:MOBILITHEK_P12_BASE64"   # Inhalt der .p12 als Base64 (GitHub Actions)
 cert_password = "env:MOBILITHEK_P12_PASSWORD" # Passwort aus der SMS
 offers = [
-  # { name = "evry",    static = 1234567890, dynamic = 1234567891 },
-  # { name = "inergia", static = 1234567892, dynamic = 1234567893 },
+  { name = "evry",       static = 1066849565054738432, dynamic = 1066849774715207680 },
+  { name = "m8mit",      static = 1066850685328171008, dynamic = 1066850706022866944 },
+  { name = "parklade",   static = 1066850643527532544, dynamic = 1066850664008351744 },
+  { name = "goetzinger", static = 1066850556684468224 },  # dynamisch beantragt: 1066850156338184192
+  # beantragt: X4Energy Ladepark Netphen 1066850725996142592
+  # nur dynamisch abonniert, statisch fehlt noch: PUMP 1066850620437921792
 ]
 
 # --- Einzelne DATEX-II-Dateien oder URLs (z.B. eigene Abzüge, Tests) -------------

@@ -100,7 +100,7 @@ Umgebungsvariable bzw. GitHub-Secret setzen, nie direkt in die Datei schreiben.
    `MOBILITHEK_P12_BASE64` mit dem Inhalt von `base64 -i zertifikat.p12` (macOS) bzw. `base64 -w0 zertifikat.p12` (Linux)
    und `MOBILITHEK_P12_PASSWORD` mit dem Passwort aus der SMS.
 
-Der Scraper holt Daten per Client-Pull (`https://mobilithek.info:8443/mobilithek/api/V1.0/subscription?subscriptionID=…`)
+Der Scraper holt Daten per Client-Pull (`https://mobilithek.info:8443/mobilithek/api/v1.0/subscription?subscriptionID=…`)
 über die ETag-Kette: Beim ersten Mal ab dem ältesten Paket im Puffer, danach nur noch neue Pakete.
 Beim statischen Angebot gilt das jeweils letzte Paket. Beim dynamischen werden Snapshot und Deltas
 zusammengeführt. ETags, letzter statischer Abzug und der aufgelaufene Status liegen in `state/mobilithek/`.

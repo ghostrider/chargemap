@@ -1,0 +1,5 @@
+nom_amenageur,nom_operateur,nom_enseigne,id_station_itinerance,nom_station,adresse_station,coordonneesXY,id_pdc_itinerance,puissance_nominale,prise_type_ef,prise_type_2,prise_type_combo_ccs,prise_type_chademo,horaires,date_maj
+DREAM ENERGY,DREAM ENERGY,Dream Energy,FRDRES001,FRANCE LITERIE,2 Rue de Nantes 44260 Savenay,"[-1.94, 47.37]",FRDREE0011,320,false,false,true,false,24/7,2026-05-15
+DREAM ENERGY,DREAM ENERGY,Dream Energy,FRDRES001,FRANCE LITERIE,2 Rue de Nantes 44260 Savenay,"[-1.94, 47.37]",FRDREE0012,320,false,false,true,false,24/7,2026-05-15
+Ville,Izivia,Izivia,FRIZIS002,Place X,"Place de la Mairie, 75001 Paris","[2.34, 48.86]",FRIZIE0021,22,true,true,false,false,Lu-Ve 08:00-18:00,2026-01-01
+Kaputt,,,FRXXS,,,,FRXXE1,11,,true,,,,

@@ -12,3 +12,10 @@ name = "datex-test"
 type = "datex2"
 static_url  = "tests/fixtures/afir_static_beispiel.json"
 dynamic_url = "tests/fixtures/afir_dynamic_beispiel.json"
+
+[[source]]
+name = "qualicharge"
+type = "qualicharge"
+static_url = "tests/fixtures/qualicharge/statique.csv"
+dynamic_url = "tests/fixtures/qualicharge/dynamique.csv"
+tariffs_url = "tests/fixtures/qualicharge/tarifs.csv"

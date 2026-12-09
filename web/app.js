@@ -4,7 +4,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const CONNECTORS = {
-  IEC_62196_T2: "Typ 2", IEC_62196_T2_COMBO: "CCS", CHADEMO: "CHAdeMO", DOMESTIC_F: "Schuko",
+  IEC_62196_T2: "Typ 2", IEC_62196_T2_COMBO: "CCS", CHADEMO: "CHAdeMO", DOMESTIC_F: "Schuko", DOMESTIC_E: "Typ E",
   IEC_62196_T1: "Typ 1", IEC_62196_T1_COMBO: "CCS1", TESLA_S: "Tesla", GBT_DC: "GB/T",
 };
 const STATUS = {

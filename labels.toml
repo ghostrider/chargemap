@@ -4,6 +4,7 @@
 # Fehlt ein Eintrag, zeigt die Seite den Namen des Angebots aus sources.toml (z.B. "enbw").
 
 ndw = "NDW (Niederlande)"
+qualicharge = "QualiCharge (Frankreich)"
 
 "mobilithek:audi"          = "Audi"
 "mobilithek:chargecloud"   = "chargecloud"

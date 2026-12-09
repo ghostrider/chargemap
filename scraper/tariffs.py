@@ -22,7 +22,7 @@ TYPE_PREFERENCE = {"AD_HOC_PAYMENT": 0, None: 1, "REGULAR": 2,
 TIME_RESTRICTIONS = ("start_time", "end_time", "start_date", "end_date", "day_of_week")
 
 
-def _incl_vat(pc: dict) -> float | None:
+def _incl_vat(pc: dict, tax_included: bool = False) -> float | None:
     price = pc.get("price")
     if price is None:
         return None
@@ -34,6 +34,8 @@ def _incl_vat(pc: dict) -> float | None:
         if price is None:
             return None
     try:
+        if tax_included:  # OCPI 2.3 tax_included=YES: Preis enthält die MwSt. schon
+            return round(float(price), 5)
         vat = float(pc.get("vat") or 0)
         return round(float(price) * (1 + vat / 100.0), 5)
     except (TypeError, ValueError):
@@ -65,6 +67,8 @@ def normalize_ocpi_tariff(t: dict) -> dict:
         "description": pick_text(t.get("tariff_alt_text")),
     }
     elements = t.get("elements") or []
+    ti = t.get("tax_included")
+    tax_inc = ti is True or (isinstance(ti, str) and ti.upper() in ("YES", "TRUE"))
 
     def is_base(el):
         r = el.get("restrictions") or {}
@@ -81,7 +85,7 @@ def normalize_ocpi_tariff(t: dict) -> dict:
 
     for el in base:
         for pc in el.get("price_components") or []:
-            p = _incl_vat(pc)
+            p = _incl_vat(pc, tax_inc)
             if p is None:
                 continue
             typ = pc.get("type")
@@ -102,7 +106,7 @@ def normalize_ocpi_tariff(t: dict) -> dict:
                 continue
             for pc in el.get("price_components") or []:
                 if pc.get("type") in ("TIME", "PARKING_TIME"):
-                    p = _incl_vat(pc)
+                    p = _incl_vat(pc, tax_inc)
                     if p:
                         out["idle_per_min"] = round(p / 60.0, 5)
                         try:

@@ -60,6 +60,15 @@ offers = [
   #   X4Energy Ladepark Netphen 1066850725996142592, TEST LOCAL ECHS DYNAMIC 1067229679764307968
 ]
 
+# --- Frankreich: QualiCharge auf data.gouv.fr (Licence Ouverte 2.0, ohne Anmeldung) ---
+# Drei CSV-Dateien (statisch, dynamisch, Tarife im OCPI-Format). Ohne Angaben werden die
+# Standard-Ressourcen geladen; static_url / dynamic_url / tariffs_url überschreiben sie.
+# Tarife gibt es vor allem für Schnelllader (DC), AC-Ladepunkte erscheinen meist ohne Preis.
+[[source]]
+name = "qualicharge"
+type = "qualicharge"
+enabled = true
+
 # --- Einzelne DATEX-II-Dateien oder URLs (z.B. eigene Abzüge, Tests) -------------
 [[source]]
 name = "datex-datei"

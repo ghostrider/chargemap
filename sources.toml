@@ -46,6 +46,10 @@ offers = [
   { name = "chargecloud",static = 1067432024179720192, dynamic = 1067432181440937984 },
   { name = "qwello",     static = 1067432411225882624, dynamic = 1067432556130869248 },
   { name = "eround",     static = 1067432785466851328, dynamic = 1067432933211381760 },
+  { name = "enio",       static = 1067433265823883264, dynamic = 1067433413387681792 },
+  { name = "elu",        static = 1067434805858893824, dynamic = 1067433841110269952 },
+  { name = "edri",       static = 1067434072208015360, dynamic = 1067434220417957888 },
+  { name = "vaylens",    static = 1067434454774693888, dynamic = 1067434604305776640 },
   { name = "goetzinger", static = 1066850556684468224 },  # dynamisch beantragt: 1066850156338184192
   # Beantragt, wartet auf Freigabe:
   #   X4Energy Ladepark Netphen 1066850725996142592, TEST LOCAL ECHS DYNAMIC 1067229679764307968

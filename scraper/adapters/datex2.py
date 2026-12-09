@@ -23,6 +23,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import certifi
 import httpx
 
 log = logging.getLogger(__name__)
@@ -463,7 +464,8 @@ class MobilithekSource:
         self.name, self.offers, self.base = name, offers, base_url
         self.max_seconds = float(max_seconds)          # Zeitbudget je Abo und Lauf
         self.long_poll_seconds = float(long_poll_seconds)  # hält der Server so lange, sind wir aktuell
-        self.ssl = ssl.create_default_context()
+        # certifi statt System-Store: unter Windows fehlt dort sonst die Telekom-Root der Mobilithek
+        self.ssl = ssl.create_default_context(cafile=certifi.where())
         if p12 or p12_base64:   # .p12 direkt aus der Mobilithek (Datei oder Base64 aus einem Secret)
             load_p12(self.ssl, p12, p12_base64, cert_password)
         elif cert:              # oder PEM: Zertifikat(+Kette) und privater Schlüssel

@@ -37,10 +37,12 @@ offers = [
   { name = "evry",       static = 1066849565054738432, dynamic = 1066849774715207680 },
   { name = "m8mit",      static = 1066850685328171008, dynamic = 1066850706022866944 },
   { name = "parklade",   static = 1066850643527532544, dynamic = 1066850664008351744 },
-  { name = "audi",       static = 1067229285751439360 },  # dynamisch noch nicht abonniert
+  { name = "audi",       static = 1067229285751439360, dynamic = 1067394692323966976 },
+  { name = "wirelane",   static = 1067394109298950144, dynamic = 1067393960871075840 },
+  { name = "gpjoule",    static = 1067394481438728192, dynamic = 1067394333467721728 },
+  { name = "evprice",    static = 1067394838428352512, dynamic = 1067229840213245952 },
+  { name = "roadnet",    static = 1067395045618753536, dynamic = 1067229616719929344 },  # Road Public Network
   { name = "goetzinger", static = 1066850556684468224 },  # dynamisch beantragt: 1066850156338184192
-  # Nur dynamisch abonniert, statisch fehlt noch (ohne Standorte nicht nutzbar):
-  #   EV Price 1067229840213245952, Road Public Network 1067229616719929344
   # Beantragt, wartet auf Freigabe:
   #   X4Energy Ladepark Netphen 1066850725996142592, TEST LOCAL ECHS DYNAMIC 1067229679764307968
 ]

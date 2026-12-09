@@ -51,8 +51,12 @@ offers = [
   { name = "edri",       static = 1067434072208015360, dynamic = 1067434220417957888 },
   { name = "vaylens",    static = 1067434454774693888, dynamic = 1067434604305776640 },
   { name = "ladegmbh",   static = 1067435294419828736, dynamic = 1067435440129949696 },
+  { name = "gridco",     static = 1067437561508200448, dynamic = 1067437725073522688 },
+  { name = "eclearing",  static = 1067438340570808320, dynamic = 1067438738404737024 },
   { name = "goetzinger", static = 1066850556684468224 },  # dynamisch beantragt: 1066850156338184192
   # Beantragt, wartet auf Freigabe:
+  #   GLS Mobility static 1067437185308696576 / dynamic 1067437332436320256
+  #   TC-Backend static 1067437952547561472 / dynamic 1067438099620675584
   #   X4Energy Ladepark Netphen 1066850725996142592, TEST LOCAL ECHS DYNAMIC 1067229679764307968
 ]
 

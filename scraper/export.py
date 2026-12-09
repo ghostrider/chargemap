@@ -38,8 +38,10 @@ def _clean(d: dict) -> dict:
     return {k: v for k, v in d.items() if v is not None and v != []}
 
 
-def export(collectors: list[Collector], out_dir: Path, state_dir: Path, source_status: list[dict], demo=False):
+def export(collectors: list[Collector], out_dir: Path, state_dir: Path, source_status: list[dict], demo=False,
+           labels: dict | None = None):
     tiles: dict[str, dict] = {}
+    providers: dict[str, dict] = {}   # Anbieter-ID -> {label, stations}
     for col in collectors:
         for sid, st in col.stations.items():
             points = []
@@ -54,6 +56,12 @@ def export(collectors: list[Collector], out_dir: Path, state_dir: Path, source_s
             if not points:
                 continue
             tid = tile_id(st["lat"], st["lon"])
+            # Anbieter = Angebot innerhalb einer Quelle (z.B. mobilithek:evry) oder die Quelle selbst
+            prov = f"{col.source}:{st['feed']}" if st.get("feed") else col.source
+            pv = providers.setdefault(prov, {"id": prov, "stations": 0, "tiles": set(),
+                                             "label": (labels or {}).get(prov) or st.get("feed") or col.source})
+            pv["stations"] += 1
+            pv["tiles"].add(tid)
             tile = tiles.setdefault(tid, {"stations": [], "tariffs": {}})
             for p in points:
                 for c in p.get("c", []):
@@ -64,7 +72,7 @@ def export(collectors: list[Collector], out_dir: Path, state_dir: Path, source_s
                 "id": sid, "name": st.get("name"), "addr": st.get("address"), "zip": st.get("postal_code"),
                 "city": st.get("city"), "cc": st.get("country"), "lat": round(st["lat"], 6),
                 "lon": round(st["lon"], 6), "op": st.get("operator"), "h24": st.get("twentyfourseven"),
-                "src": st.get("source"), "p": points,
+                "src": st.get("source"), "prov": prov, "p": points,
             }))
 
     # Ausgabe neu aufbauen (alte Kacheln entfernen, die es nicht mehr gibt)
@@ -94,6 +102,9 @@ def export(collectors: list[Collector], out_dir: Path, state_dir: Path, source_s
         "totals": {"stations": sum(len(t["stations"]) for t in tiles.values()),
                    "tariffs": len({k for t in tiles.values() for k in t["tariffs"]})},
         "sources": source_status,
+        # Anbieter mit ihren Kacheln: ohne Umkreis lädt die Seite nur die Kacheln der gewählten Anbieter
+        "providers": [{**p, "tiles": sorted(p["tiles"])}
+                      for p in sorted(providers.values(), key=lambda p: p["label"].lower())],
         **({"demo": True} if demo else {}),
     })
     return len(tiles)

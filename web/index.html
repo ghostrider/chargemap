@@ -24,11 +24,24 @@
         <button type="button" id="locate" title="Meinen Standort verwenden">◎</button>
       </div>
 
-      <label class="row">
-        <span>Umkreis</span>
-        <input id="radius" type="range" min="1" max="50" step="1" value="5">
+      <div class="row">
+        <label class="toggle" title="Umkreissuche ein/aus – aus: alle Stationen (max. 1000 angezeigt)">
+          <input id="useRadius" type="checkbox" checked> Umkreis
+        </label>
+        <input id="radius" type="range" min="1" max="50" step="1" value="5" aria-label="Umkreis in km">
         <output id="radiusOut">5 km</output>
-      </label>
+      </div>
+
+      <details class="multi" id="provBox">
+        <summary><span class="lbl">Anbieter</span> <span id="provSummary">alle</span></summary>
+        <div class="opts">
+          <div id="provList"></div>
+          <div class="multi-actions">
+            <button type="button" id="provAll">alle</button>
+            <button type="button" id="provNone">keine</button>
+          </div>
+        </div>
+      </details>
 
       <div class="grid2">
         <label>Stromart

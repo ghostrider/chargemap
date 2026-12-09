@@ -539,6 +539,8 @@ class MobilithekSource:
             return
         with gzip.open(spath, "rt", encoding="utf-8") as fh:
             static = list(parse_static(json.load(fh), src))
+        for station, _, _ in static:   # Anbieter-Filter in der Webseite
+            station["feed"] = oname
         # dynamisch: Snapshot + Deltas zusammenführen
         dyn = {}
         if offer.get("dynamic"):

@@ -57,6 +57,7 @@ function params() {
     radius: +$("radius").value, ptype: $("ptype").value, connector: $("connector").value,
     minkw: +$("minkw").value, sort: $("sort").value, kwh: +$("kwh").value || 30,
     carkw: +$("carkw").value || 150, onlyPriced: $("onlyPriced").checked,
+    useRadius: $("useRadius").checked, providers: selectedProviders(),
   };
 }
 function restoreParams() {
@@ -65,7 +66,42 @@ function restoreParams() {
   $("radius").value = p.radius ?? 5; $("ptype").value = p.ptype ?? ""; $("connector").value = p.connector ?? "";
   $("minkw").value = p.minkw ?? 0; $("sort").value = p.sort ?? "price"; $("kwh").value = p.kwh ?? 30;
   $("carkw").value = p.carkw ?? 150; $("onlyPriced").checked = p.onlyPriced ?? true;
+  $("useRadius").checked = p.useRadius ?? true;
+  savedProviders = p.providers ?? null;
 }
+
+// ---------------------------------------------------------------- Anbieter-Filter (Mehrfachauswahl)
+let savedProviders = null;   // gespeicherte Auswahl, bis die Liste aus index.json aufgebaut ist
+const provChecks = () => [...document.querySelectorAll("#provList input")];
+// null = alle Anbieter (auch neue, die später dazukommen), sonst Array der gewählten IDs
+function selectedProviders() {
+  const boxes = provChecks();
+  if (!boxes.length) return savedProviders;
+  const on = boxes.filter((b) => b.checked).map((b) => b.value);
+  return on.length === boxes.length ? null : on;
+}
+const providerLabel = (id) => (index?.providers || []).find((x) => x.id === id)?.label || id;
+function updateProvSummary() {
+  const sel = selectedProviders();
+  $("provSummary").textContent = sel == null ? "alle" : sel.length ? sel.map(providerLabel).join(", ") : "keine";
+}
+function buildProviderList() {
+  const provs = index.providers || [];
+  $("provBox").hidden = !provs.length;
+  const list = $("provList"); list.innerHTML = "";
+  provs.forEach((pv) => {
+    const lab = document.createElement("label"); lab.className = "opt";
+    lab.innerHTML = `<input type="checkbox" value="${esc(pv.id)}"> <span>${esc(pv.label)}</span><small>${pv.stations.toLocaleString("de-DE")}</small>`;
+    lab.querySelector("input").checked = savedProviders == null || savedProviders.includes(pv.id);
+    list.append(lab);
+  });
+  updateProvSummary();
+}
+function onProvChange() { updateProvSummary(); scheduleLoad(); }
+$("provList").addEventListener("change", onProvChange);
+$("provAll").addEventListener("click", () => { provChecks().forEach((b) => (b.checked = true)); onProvChange(); });
+$("provNone").addEventListener("click", () => { provChecks().forEach((b) => (b.checked = false)); onProvChange(); });
+document.addEventListener("click", (ev) => { if (!$("provBox").contains(ev.target)) $("provBox").open = false; });
 
 // ---------------------------------------------------------------- Daten (statische JSON-Kacheln)
 const DATA = "data/";
@@ -127,7 +163,7 @@ function buildStation(raw, tariffs, dist, p) {
   const est = priced.map((c) => c.estimate).filter((v) => v != null);
   return {
     id: raw.id, name: raw.name, address: raw.addr, city: raw.city, lat: raw.lat, lon: raw.lon,
-    operator: raw.op, source: raw.src, distance_km: dist, points,
+    operator: raw.op, source: providerLabel(raw.prov || raw.src), distance_km: dist, points,
     max_power_kw: Math.max(0, ...points.map((x) => x.max_power_kw || 0)) || null,
     n_points: points.length, n_available: points.filter((x) => x.status === "AVAILABLE").length,
     min_kwh_price: kwhP.length ? Math.min(...kwhP) : null, max_kwh_price: kwhP.length ? Math.max(...kwhP) : null,
@@ -144,32 +180,48 @@ function scheduleLoad() { clearTimeout(loadTimer); loadTimer = setTimeout(load, 
 let lastFit = "";
 async function load() {
   const p = params();
-  const fitKey = String(p.radius);   // Klick in die Karte verschiebt nur, Radiusänderung zoomt
+  // Klick in die Karte verschiebt nur; Radiusänderung, Umkreis-Schalter oder Anbieterwahl (ohne Umkreis) zoomt
+  const fitKey = p.useRadius ? String(p.radius) : "all:" + JSON.stringify(p.providers);
   const fitNeeded = fitKey !== lastFit;
   store.set("params", p); store.set("center", center);
   $("radiusOut").textContent = p.radius + " km";
+  $("radius").disabled = !p.useRadius; $("radiusOut").classList.toggle("off", !p.useRadius);
   circle.setLatLng([center.lat, center.lon]).setRadius(p.radius * 1000);
+  if (p.useRadius) circle.addTo(map); else circle.remove();
   centerMarker.setLatLng([center.lat, center.lon]);
-  if (fitNeeded) { lastFit = fitKey; map.fitBounds(circle.getBounds(), { padding: [20, 20] }); }
+  if (fitNeeded && p.useRadius) { lastFit = fitKey; map.fitBounds(circle.getBounds(), { padding: [20, 20] }); }
   const seq = ++loadSeq;
   $("summary").innerHTML = '<div class="msg">Lade Preise …</div>';
   try {
     await getIndex();
-    const ids = tilesFor(center.lat, center.lon, p.radius);
+    if (!provChecks().length && index.providers) { buildProviderList(); }
+    const provSet = p.providers == null ? null : new Set(p.providers);
+    let ids;
+    if (p.useRadius) ids = tilesFor(center.lat, center.lon, p.radius);
+    else if (provSet && index.providers) {   // ohne Umkreis nur die Kacheln der gewählten Anbieter laden
+      ids = [...new Set(index.providers.filter((x) => provSet.has(x.id)).flatMap((x) => x.tiles))];
+    } else ids = Object.keys(index.tiles);
+    if (!p.useRadius && ids.length > 20) $("summary").innerHTML = `<div class="msg">Lade ${ids.length} Kacheln …</div>`;
     const tiles = await Promise.all(ids.map(getTile));
     if (seq !== loadSeq) return;
     const out = [];
     for (const tile of tiles) {
       if (!tile) continue;
       for (const raw of tile.stations) {
+        if (provSet && !provSet.has(raw.prov || raw.src)) continue;
         const d = distKm(center.lat, center.lon, raw.lat, raw.lon);
-        if (d > p.radius) continue;
+        if (p.useRadius && d > p.radius) continue;
         const s = buildStation(raw, tile.tariffs, d, p);
         if (s) out.push(s);
       }
     }
     data = out;
     render(p, false);
+    if (fitNeeded && !p.useRadius) {   // ohne Umkreis: auf die angezeigten Stationen zoomen
+      lastFit = fitKey;
+      const pts = data.slice(0, MAX_SHOWN).map((s) => [s.lat, s.lon]);
+      if (pts.length) map.fitBounds(L.latLngBounds(pts), { padding: [30, 30], maxZoom: 14 });
+    }
   } catch (e) {
     $("summary").innerHTML = `<div class="msg">Fehler beim Laden der Daten: ${esc(e.message)}</div>`;
   }
@@ -204,15 +256,19 @@ function render(p, truncated) {
   const cur = data.find((s) => s.currency)?.currency || "EUR";
   const cheapest = data.reduce((best, x) => (x.min_kwh_price != null && (!best || x.min_kwh_price < best.min_kwh_price) ? x : best), null);
   const sortLabel = { price: "günstigsten", estimate: "günstigsten", distance: "nächsten" }[p.sort];
+  const where = p.useRadius ? "im Umkreis" : "insgesamt";
   const capMsg = data.length > MAX_SHOWN
-    ? `<div class="msg cap">${data.length.toLocaleString("de-DE")} Stationen im Umkreis – angezeigt werden die ${MAX_SHOWN.toLocaleString("de-DE")} ${sortLabel}. Umkreis verkleinern oder Filter setzen, um alle zu sehen. Die Kennzahlen gelten für alle.</div>`
+    ? `<div class="msg cap">${data.length.toLocaleString("de-DE")} Stationen ${where} – angezeigt werden die ${MAX_SHOWN.toLocaleString("de-DE")} ${sortLabel}. ${p.useRadius ? "Umkreis verkleinern" : "Umkreis einschalten"} oder Filter setzen, um alle zu sehen. Die Kennzahlen gelten für alle.</div>`
     : "";
+  const emptyMsg = p.providers?.length === 0 ? "Kein Anbieter ausgewählt."
+    : p.useRadius ? "Keine Stationen im Umkreis gefunden. Radius vergrössern oder Filter lockern."
+    : "Keine Stationen gefunden. Filter lockern.";
   $("summary").innerHTML = data.length ? `
     <div class="kpi">Stationen<b>${data.length.toLocaleString("de-DE")}</b></div>
     <div class="kpi">Günstigste<b>${cheapest && isFree(cheapest) ? "gratis" : money(cheapest?.min_kwh_price, cur)}</b></div>
     <div class="kpi">Median AC<b>${money(median(acPrices), cur)}</b></div>
     <div class="kpi">Median DC<b>${money(median(dcPrices), cur)}</b></div>${capMsg}`
-    : '<div class="msg">Keine Stationen im Umkreis gefunden. Radius vergrössern oder Filter lockern.</div>';
+    : `<div class="msg">${emptyMsg}</div>`;
   $("legend").hidden = !vals.length;
 
   // Karte
@@ -347,7 +403,7 @@ $("locate").addEventListener("click", () => {
     () => { $("summary").innerHTML = '<div class="msg">Standort nicht freigegeben.</div>'; });
 });
 map.on("click", (e) => setCenter(e.latlng.lat, e.latlng.lng));
-["radius", "ptype", "connector", "minkw", "kwh", "carkw", "onlyPriced"].forEach((id) => $(id).addEventListener("input", scheduleLoad));
+["radius", "useRadius", "ptype", "connector", "minkw", "kwh", "carkw", "onlyPriced"].forEach((id) => $(id).addEventListener("input", scheduleLoad));
 $("sort").addEventListener("input", () => render(params(), false));
 
 async function loadStatus() {

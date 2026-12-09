@@ -36,6 +36,7 @@ def expand_env(v):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default="sources.toml")
+    ap.add_argument("--labels", default="labels.toml", help="Anzeigenamen der Anbieter")
     ap.add_argument("--out", default="web/data", help="Zielordner der JSON-Dateien")
     ap.add_argument("--state", default="state", help="Zwischenspeicher + Preisverlauf")
     ap.add_argument("--source", action="append", help="nur diese Quelle(n) neu abrufen")
@@ -77,7 +78,11 @@ def main():
                        "stations": col.n_stations if col else 0, "tariffs": col.n_tariffs if col else 0,
                        "error": err, "checked_at": now_iso()})
 
-    n = export(collectors, out, state, status, demo=bool(cfg.get("demo")))
+    labels = {}   # Anzeigenamen der Anbieter, getrennt von sources.toml (konfliktfreie Merges)
+    if Path(args.labels).exists():
+        with open(args.labels, "rb") as fh:
+            labels = tomllib.load(fh)
+    n = export(collectors, out, state, status, demo=bool(cfg.get("demo")), labels=labels)
     log.info("%d Kacheln nach %s geschrieben", n, out)
 
 

@@ -29,14 +29,20 @@ offers = [
   { name = "ewe",        static = 1067222936799903744, dynamic = 1067223181466206208 },
   { name = "virta",      static = 1067223542537093120, dynamic = 1067223326450761728 },
   { name = "vw",         static = 1067223901607436288, dynamic = 1067223687571931136 },
+  { name = "ecomovement",static = 1067227359710216192, dynamic = 1067224047954935808 },
+  { name = "monta",      static = 1067228224126910464, dynamic = 1067228078349885440 },
+  { name = "lichtblick", static = 1067228951201169408, dynamic = 1067228436903952384 },
+  { name = "inergia",    static = 1067227719636230144, dynamic = 1067227505772691456 },
+  { name = "pump",       static = 1067227864863850496, dynamic = 1066850620437921792 },
   { name = "evry",       static = 1066849565054738432, dynamic = 1066849774715207680 },
   { name = "m8mit",      static = 1066850685328171008, dynamic = 1066850706022866944 },
   { name = "parklade",   static = 1066850643527532544, dynamic = 1066850664008351744 },
+  { name = "audi",       static = 1067229285751439360 },  # dynamisch noch nicht abonniert
   { name = "goetzinger", static = 1066850556684468224 },  # dynamisch beantragt: 1066850156338184192
-  # Nur ein Teil abonniert, Gegenstück fehlt noch:
-  #   Eco-Movement dynamisch 1067224047954935808 (statisch noch nicht abonniert)
-  #   PUMP dynamisch 1066850620437921792 (statisch noch nicht abonniert)
-  # Beantragt, wartet auf Freigabe: X4Energy Ladepark Netphen 1066850725996142592
+  # Nur dynamisch abonniert, statisch fehlt noch (ohne Standorte nicht nutzbar):
+  #   EV Price 1067229840213245952, Road Public Network 1067229616719929344
+  # Beantragt, wartet auf Freigabe:
+  #   X4Energy Ladepark Netphen 1066850725996142592, TEST LOCAL ECHS DYNAMIC 1067229679764307968
 ]
 
 # --- Einzelne DATEX-II-Dateien oder URLs (z.B. eigene Abzüge, Tests) -------------

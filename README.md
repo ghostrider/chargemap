@@ -74,6 +74,7 @@ Alle Preise sind **inkl. MwSt.** (OCPI: `price` ist ohne MwSt., `vat` in Prozent
 |---|---|---|---|
 | NDW `opendata.ndw.nu` (OCPI Locations + Tariffs) | NL | offen, ohne Anmeldung | standardmässig aktiv |
 | QualiCharge auf data.gouv.fr (3 CSV, Tarife im OCPI-Format) | FR | offen, ohne Anmeldung (Licence Ouverte 2.0); Preise vor allem für Schnelllader | `type = "qualicharge"`, aktiv |
+| Fintraffic `afir.digitraffic.fi` (OCPI in camelCase, 3 Endpunkte) | FI | offen, ohne Anmeldung | `type = "fintraffic"`, aktiv |
 | Mobilithek (DATEX II, AFIR-Recharging-Profil, JSON) | DE | Organisation + Abo je Angebot + Maschinenzertifikat | `type = "mobilithek"` |
 | einzelne DATEX-II-Dateien/URLs (JSON oder XML) | alle | – | `type = "datex2"` |
 | beliebiger OCPI-2.2.1/2.3-Endpunkt | alle | meist Token | `type = "ocpi_api"` |

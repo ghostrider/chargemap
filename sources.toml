@@ -69,6 +69,13 @@ name = "qualicharge"
 type = "qualicharge"
 enabled = true
 
+# --- Finnland: Fintraffic AFIR-Feed (offen, ohne Anmeldung) -------------------------
+# Nationaler Feed aus den OCPI-Daten der finnischen Betreiber: Standorte, Live-Status, Tarife.
+[[source]]
+name = "fintraffic"
+type = "fintraffic"
+enabled = true
+
 # --- Einzelne DATEX-II-Dateien oder URLs (z.B. eigene Abzüge, Tests) -------------
 [[source]]
 name = "datex-datei"

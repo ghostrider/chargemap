@@ -1,0 +1,71 @@
+{
+ "type": "FeatureCollection",
+ "pagination": {
+  "limit": 2
+ },
+ "features": [
+  {
+   "type": "Feature",
+   "geometry": {
+    "type": "Point",
+    "coordinates": [
+     24.875,
+     60.1911
+    ]
+   },
+   "properties": {
+    "id": "loc-1",
+    "name": "Kamppi P1",
+    "operator": {
+     "details": {
+      "name": "Liikennevirta"
+     }
+    },
+    "address": {
+     "street": "Kärkitie 4",
+     "city": "Helsinki",
+     "postalCode": "00330",
+     "countryCode": "FIN"
+    },
+    "evses": [
+     {
+      "id": "FI*001*E*1",
+      "geometry": null,
+      "connectors": [
+       {
+        "powerType": "DC",
+        "standard": "IEC_62196_T2_COMBO",
+        "format": "CABLE",
+        "maxVoltage": 500,
+        "maxAmperage": 300,
+        "maxElectricPower": 150000,
+        "tariffIds": [
+         "t-net"
+        ]
+       },
+       {
+        "powerType": "AC_3_PHASE",
+        "standard": "IEC_62196_T2",
+        "format": "SOCKET",
+        "maxVoltage": 400,
+        "maxAmperage": 32,
+        "maxElectricPower": 22000,
+        "tariffIds": [
+         "t-gross"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "geometry": null,
+   "properties": {
+    "id": "loc-ohne-koordinaten",
+    "evses": []
+   }
+  }
+ ]
+}

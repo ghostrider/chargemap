@@ -1,0 +1,11 @@
+{
+ "pagination": {
+  "limit": 1
+ },
+ "statuses": [
+  {
+   "evseId": "FI*001*E*1",
+   "status": "CHARGING"
+  }
+ ]
+}

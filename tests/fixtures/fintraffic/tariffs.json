@@ -1,0 +1,56 @@
+{
+ "pagination": {
+  "limit": 2
+ },
+ "tariffs": [
+  {
+   "id": "t-net",
+   "currency": "EUR",
+   "type": "AD_HOC_PAYMENT",
+   "taxIncluded": "NO",
+   "elements": [
+    {
+     "priceComponents": [
+      {
+       "type": "ENERGY",
+       "price": 0.4,
+       "vat": 25.5,
+       "stepSize": 1
+      }
+     ]
+    },
+    {
+     "priceComponents": [
+      {
+       "type": "TIME",
+       "price": 6,
+       "vat": 25.5,
+       "stepSize": 60
+      }
+     ],
+     "restrictions": {
+      "minDuration": 3600
+     }
+    }
+   ],
+   "lastUpdated": "2026-08-18T04:00:19.357Z"
+  },
+  {
+   "id": "t-gross",
+   "currency": "EUR",
+   "taxIncluded": "YES",
+   "elements": [
+    {
+     "priceComponents": [
+      {
+       "type": "ENERGY",
+       "price": 0.5,
+       "vat": 25.5,
+       "stepSize": 1
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

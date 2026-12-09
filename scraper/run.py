@@ -15,12 +15,14 @@ from pathlib import Path
 
 from .adapters.datex2 import DatexIISource, MobilithekSource
 from .adapters.ocpi import OcpiApiSource, OcpiFileSource
+from .adapters.fintraffic import FintrafficSource
 from .adapters.qualicharge import QualiChargeSource
 from .collector import Collector, now_iso
 from .export import export
 
 ADAPTERS = {"ocpi_file": OcpiFileSource, "ocpi_api": OcpiApiSource, "datex2": DatexIISource,
-            "mobilithek": MobilithekSource, "qualicharge": QualiChargeSource}
+            "mobilithek": MobilithekSource, "qualicharge": QualiChargeSource,
+            "fintraffic": FintrafficSource}
 log = logging.getLogger("scraper")
 
 

@@ -86,7 +86,8 @@ def map_location(source: str, loc: dict):
         for c in ev.get("connectors") or []:
             kw = _power_kw(c)
             pt = c.get("power_type") or ""
-            ptype = "DC" if pt == "DC" else ("AC" if pt else ptype)
+            if pt:  # ein DC-Stecker macht den Ladepunkt zum DC-Ladepunkt
+                ptype = "DC" if pt == "DC" or ptype == "DC" else "AC"
             if kw is not None:
                 max_kw = max(max_kw or 0, kw)
             conns.append({

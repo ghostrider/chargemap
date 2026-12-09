@@ -19,3 +19,10 @@ type = "qualicharge"
 static_url = "tests/fixtures/qualicharge/statique.csv"
 dynamic_url = "tests/fixtures/qualicharge/dynamique.csv"
 tariffs_url = "tests/fixtures/qualicharge/tarifs.csv"
+
+[[source]]
+name = "fintraffic"
+type = "fintraffic"
+locations_file = "tests/fixtures/fintraffic/locations.json"
+statuses_file = "tests/fixtures/fintraffic/statuses.json"
+tariffs_file = "tests/fixtures/fintraffic/tariffs.json"

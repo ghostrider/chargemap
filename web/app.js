@@ -406,13 +406,36 @@ map.on("click", (e) => setCenter(e.latlng.lat, e.latlng.lng));
 ["radius", "useRadius", "ptype", "connector", "minkw", "kwh", "carkw", "onlyPriced"].forEach((id) => $(id).addEventListener("input", scheduleLoad));
 $("sort").addEventListener("input", () => render(params(), false));
 
+const fmtTime = (iso) => new Date(iso).toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+function ago(iso) {
+  const min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return "gerade eben";
+  if (min < 60) return `vor ${min} Min.`;
+  const h = Math.round(min / 60);
+  return h < 48 ? `vor ${h} Std.` : `vor ${Math.round(h / 24)} Tagen`;
+}
+
+function renderStatus(ix) {
+  const el = $("dataStatus");
+  const failed = ix.sources.filter((x) => !x.ok).map((x) => providerLabel(x.name));
+  const ageMin = (Date.now() - new Date(ix.generated_at).getTime()) / 60000;
+  el.innerHTML = "";
+  const when = document.createElement("span");
+  when.className = "when" + (ageMin > 180 ? " stale" : "");
+  when.textContent = `Daten zuletzt geladen: ${fmtTime(ix.generated_at)} (${ago(ix.generated_at)})`;
+  el.append(when, document.createTextNode(
+    ` · ${ix.totals.stations.toLocaleString("de-DE")} Stationen · ${ix.totals.tariffs.toLocaleString("de-DE")} Tarife` +
+    (failed.length ? ` · älterer Stand bei: ${failed.join(", ")}` : "")));
+  el.title = "Stand je Quelle:\n" + ix.sources.map((x) =>
+    `${providerLabel(x.name)}: ${x.data_from ? fmtTime(x.data_from) : "–"}${x.ok ? "" : " (letzter Abruf fehlgeschlagen)"}`).join("\n");
+}
+
 async function loadStatus() {
   try {
     const ix = await getIndex();
     $("demoBanner").hidden = !ix.demo;
-    const failed = ix.sources.filter((x) => !x.ok).map((x) => x.name);
-    $("dataStatus").textContent = `${ix.totals.stations.toLocaleString("de-DE")} Stationen · ${ix.totals.tariffs.toLocaleString("de-DE")} Tarife · Stand ${new Date(ix.generated_at).toLocaleString("de-DE")}` +
-      (failed.length ? ` · Quelle(n) mit altem Stand: ${failed.join(", ")}` : "");
+    renderStatus(ix);
+    setInterval(() => renderStatus(ix), 60000); // Alter jede Minute nachführen
   } catch { $("dataStatus").textContent = "Noch keine Daten – Scraper ausführen (python -m scraper.run)."; }
 }
 

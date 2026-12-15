@@ -25,6 +25,9 @@ body { display: flex; flex-direction: column; }
 .brand small { font-weight: 400; color: var(--muted); margin-left: .5rem; font-size: .8rem; }
 .bolt { color: var(--accent); }
 .status { font-size: .75rem; color: var(--muted); text-align: right; }
+.status .when { color: var(--ink); font-weight: 600; }
+.status .when.stale { color: #b45309; }
+.status { cursor: help; }
 .top .right { display: flex; flex-direction: column; align-items: flex-end; gap: .1rem; }
 .top .note { font-size: .75rem; color: #8a5a00; text-decoration: none; white-space: nowrap; }
 .top .note:hover { text-decoration: underline; }

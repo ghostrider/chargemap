@@ -81,6 +81,17 @@ name = "fintraffic"
 type = "fintraffic"
 enabled = true
 
+# --- Portugal: Mobi.E (offen, ohne Anmeldung) ------------------------------------------
+# DATEX II AFIR als XML (statisch ~190 MB, Status/Preise ~40 MB), wird stückweise gelesen.
+# Preise = Betreiberanteil (OPC); Mobi.E-Gebühr, Netzentgelt, Stromsteuer und MwSt. kommen meist dazu.
+[[source]]
+name = "mobie"
+type = "datex2_xml"
+enabled = true
+country = "PT"
+static_url = "https://pgm.mobie.pt/integration/nap/evChargingInfra"
+dynamic_url = "https://pgm.mobie.pt/integration/nap/evActualStatus"
+
 # --- Einzelne DATEX-II-Dateien oder URLs (z.B. eigene Abzüge, Tests) -------------
 [[source]]
 name = "datex-datei"

@@ -20,7 +20,7 @@ from .collector import Collector, now_iso
 TILE_DEG = 0.25
 PRICE_FIELDS = ("energy_per_kwh", "time_per_min", "flat_per_session", "idle_per_min")
 TARIFF_OUT = ("tariff_type", "currency", "energy_per_kwh", "time_per_min", "flat_per_session",
-              "idle_per_min", "idle_after_min", "time_dependent", "description", "updated_at")
+              "idle_per_min", "idle_after_min", "time_dependent", "description", "updated_at", "plus_fees")
 
 
 def tile_id(lat: float, lon: float) -> str:

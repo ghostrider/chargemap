@@ -66,8 +66,11 @@ def text(ml, prefer=("de", "en")):
         return None
     if isinstance(ml, str):
         return ml
-    vals = as_list(ml.get("values") if isinstance(ml, dict) else ml)
-    vals = [x for x in vals if isinstance(x, dict) and x.get("value")]
+    raw = ml.get("values") if isinstance(ml, dict) else ml
+    if isinstance(raw, dict) and "value" in raw and "lang" not in raw:   # XML: <values><value lang="pt">…
+        raw = raw["value"]
+    vals = [x if isinstance(x, dict) else {"value": x} for x in as_list(raw)]
+    vals = [x for x in vals if isinstance(x.get("value"), str) and x.get("value")]
     for lang in prefer:
         for x in vals:
             if x.get("lang") == lang:
@@ -100,6 +103,7 @@ def coordinates(ref):
                       (node.get("pointByCoordinates") or {}).get("pointCoordinates"),
                       node.get("pointCoordinates")]
     cands.append(ref.get("coordinatesForDisplay"))
+    cands.append((ref.get("pointByCoordinates") or {}).get("pointCoordinates") if isinstance(ref.get("pointByCoordinates"), dict) else None)
     for c in cands:
         if not isinstance(c, dict):
             continue
@@ -111,11 +115,28 @@ def coordinates(ref):
     return None
 
 
+def _find_address(o, depth=0):
+    """Sucht das erste address-Objekt (mit Postleitzahl, Ort oder Adresszeilen) im Teilbaum."""
+    if depth > 6 or not isinstance(o, dict):
+        return None
+    adr = o.get("address")
+    if isinstance(adr, dict) and any(k in adr for k in ("postcode", "city", "addressLine")):
+        return adr
+    for v in o.values():
+        for x in as_list(v):
+            r = _find_address(x, depth + 1)
+            if r:
+                return r
+    return None
+
+
 def address(ref):
     if not isinstance(ref, dict):
         return {}
-    for k in ("locPointLocation", "locAreaLocation"):
-        ext = ((ref.get(k) or {}).get("locLocationExtensionG") or {}).get("FacilityLocation") or {}
+    cands = [((ref.get(k) or {}).get("locLocationExtensionG") or {}).get("FacilityLocation") or {}
+             for k in ("locPointLocation", "locAreaLocation")]
+    cands.append({"address": _find_address(ref)})
+    for ext in cands:
         adr = ext.get("address")
         if isinstance(adr, dict):
             lines = sorted(as_list(adr.get("addressLine")), key=lambda x: x.get("order", 0) if isinstance(x, dict) else 0)
@@ -247,13 +268,13 @@ def parse_static(doc: dict, source: str, country="DE"):
     """Liefert (station, evses, {tariff_key: tariff}) je DATEX-Station."""
     idx = rate_index(doc)
     for pl in payloads(doc):
-        pub = pl.get("aegiEnergyInfrastructureTablePublication") or {}
+        pub = pl.get("aegiEnergyInfrastructureTablePublication") or (pl if "energyInfrastructureTable" in pl else {})
         for table in as_list(pub.get("energyInfrastructureTable")):
             for site in as_list((table or {}).get("energyInfrastructureSite")):
                 if not isinstance(site, dict):
                     continue
-                site_coord = coordinates(site.get("locationReference"))
-                site_adr = address(site.get("locationReference"))
+                site_coord = coordinates(site.get("locationReference")) or coordinates(site.get("entrance"))
+                site_adr = address(site.get("locationReference")) or address(site.get("entrance"))
                 site_tariff = tariff_from_rates(adhoc_rates(site, idx))
                 for st in as_list(site.get("energyInfrastructureStation")):
                     if not isinstance(st, dict):
@@ -267,7 +288,7 @@ def parse_static(doc: dict, source: str, country="DE"):
                     op = operator_name(st) or operator_name(site)
                     station = {
                         "id": sid, "lat": coord[0], "lon": coord[1], "operator": op,
-                        "name": text(st.get("description")) or op or adr.get("address"),
+                        "name": text(st.get("description")) or text(site.get("name")) or op or adr.get("address"),
                         "address": adr.get("address"), "postal_code": adr.get("postal_code"),
                         "city": adr.get("city"), "country": adr.get("country") or country,
                         "updated_at": st.get("lastUpdated") or site.get("lastUpdated"),
@@ -319,7 +340,7 @@ def parse_dynamic(doc: dict) -> dict:
     """{ladepunkt-idG: {"status": ..., "prices": [...], "rate_id": ..., "ts": ...}}"""
     out = {}
     for pl in payloads(doc):
-        pub = pl.get("aegiEnergyInfrastructureStatusPublication") or {}
+        pub = pl.get("aegiEnergyInfrastructureStatusPublication") or (pl if "energyInfrastructureSiteStatus" in pl else {})
         for ss in as_list(pub.get("energyInfrastructureSiteStatus")):
             for sts in as_list((ss or {}).get("energyInfrastructureStationStatus")):
                 for rps in as_list((sts or {}).get("refillPointStatus")):
@@ -338,8 +359,48 @@ def parse_dynamic(doc: dict) -> dict:
                             entry["prices"] = as_list(upd["energyPrice"])
                             entry["rate_id"] = (upd.get("energyRateReference") or {}).get("idG")
                             entry["currency"] = next(iter(as_list(upd.get("applicableCurrency"))), None)
+                    mix = mix_rates(p)
+                    if mix:
+                        entry["mix"] = mix
                     out[ref] = {**out.get(ref, {}), **entry}
     return out
+
+
+def mix_rates(point) -> list[tuple]:
+    """Portugal (Mobi.E): je Preisdimension ein electricEnergyMixOverride mit pricingPolicy + Betrag."""
+    out = []
+    for ov in as_list(point.get("electricEnergyMixOverride")):
+        for r in as_list((ov or {}).get("rates") if isinstance(ov, dict) else None):
+            if not isinstance(r, dict):
+                continue
+            pol = r.get("energyPricingPolicy") or {}
+            out.append((str(val(pol.get("pricingPolicy")) or ""), num(val(pol.get("minimumDeliveryFee"))),
+                        next(iter(as_list(r.get("applicableCurrency"))), None)))
+    return out
+
+
+MOBIE_NOTE = ("Nur der Preis des Betreibers (OPC) laut Mobi.E; in Portugal kommen meist Mobi.E-Gebühr, "
+              "Netzentgelt (TAR), Stromsteuer und MwSt. dazu.")
+
+
+def tariff_from_mix(mix: list[tuple]) -> dict | None:
+    """0,00 heisst hier „nicht veröffentlicht“, nicht „gratis“ – sonst wäre jeder Ladepunkt ohne Preis der billigste."""
+    t = {"currency": next((c for _, _, c in mix if c), "EUR"), "energy_per_kwh": None, "time_per_min": None,
+         "flat_per_session": None, "idle_per_min": None, "idle_after_min": None, "time_dependent": False,
+         "vat": "excl", "tariff_type": "AD_HOC_PAYMENT", "description": MOBIE_NOTE, "plus_fees": True}
+    for pol, fee, _ in mix:
+        if not fee or fee <= 0:
+            continue
+        pol = pol.lower()
+        if pol == "priceperdeliveryunit" and t["energy_per_kwh"] is None:
+            t["energy_per_kwh"] = fee
+        elif pol in ("priceperchargingtime", "priceperminute") and t["time_per_min"] is None:
+            t["time_per_min"] = fee
+        elif pol in ("flatrate", "baseprice") and t["flat_per_session"] is None:
+            t["flat_per_session"] = fee
+    if all(t[k] is None for k in ("energy_per_kwh", "time_per_min", "flat_per_session")):
+        return None
+    return t
 
 
 def apply_dynamic(writer, static_items, dyn: dict, source: str):
@@ -350,6 +411,13 @@ def apply_dynamic(writer, static_items, dyn: dict, source: str):
             if d:
                 if d.get("status"):
                     ev["status"] = d["status"]
+                if d.get("mix") and not d.get("prices"):
+                    t = tariff_from_mix(d["mix"])
+                    if t:
+                        tkey = f"{source}:rp:{ev['ref']}"
+                        tariffs[tkey] = {**t, "key": tkey, "updated_at": d.get("ts")}
+                        for c in ev["connectors"]:
+                            c["tariff_keys"] = [tkey]
                 if d.get("prices"):
                     base = next((tariffs[k] for c in ev["connectors"] for k in c["tariff_keys"] if k in tariffs), {})
                     # Nur übernehmen, wenn das Update die Ad-hoc-Rate betrifft (oder keine Referenz hat)
@@ -420,6 +488,58 @@ class DatexIISource:
         static = list(parse_static(load_doc(_read(self.static_url)), self.name, self.country))
         dyn = parse_dynamic(load_doc(_read(self.dynamic_url))) if self.dynamic_url else {}
         apply_dynamic(writer, static, dyn, self.name)
+
+
+class DatexXmlStreamSource:
+    """Grosse DATEX-II-XML-Dateien (z. B. Portugal/Mobi.E, ~190 MB) stückweise lesen:
+    je energyInfrastructureSite bzw. energyInfrastructureSiteStatus ein Teilbaum, danach Speicher freigeben."""
+
+    def __init__(self, name, static_url, dynamic_url=None, country="DE", headers=None, **_):
+        self.name, self.static_url, self.dynamic_url, self.country = name, static_url, dynamic_url, country
+        self.headers = headers or {}
+
+    def _fetch(self, url, tmp: Path, kind: str) -> Path:
+        if not url.startswith(("http://", "https://")):
+            return Path(url.removeprefix("file://"))
+        dest = tmp / f"{kind}.xml"
+        with httpx.stream("GET", url, timeout=600, follow_redirects=True,
+                          headers={"User-Agent": "Ladepreise (github.com/ghostrider/chargemap)", **self.headers}) as r:
+            r.raise_for_status()
+            with open(dest, "wb") as fh:
+                for chunk in r.iter_bytes(1 << 20):
+                    fh.write(chunk)
+        log.info("  %s: %.0f MB geladen", kind, dest.stat().st_size / 1e6)
+        return dest
+
+    @staticmethod
+    def _iter(path: Path, tag: str):
+        with open(path, "rb") as fh:
+            opener = gzip.open if fh.read(2) == b"\x1f\x8b" else open
+        with opener(path, "rb") as fh:
+            for _, el in ET.iterparse(fh, events=("end",)):
+                if el.tag.rsplit("}", 1)[-1] == tag:
+                    yield _xml_to_dict(el)
+                    el.clear()
+
+    def run(self, writer):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            spath = self._fetch(self.static_url, tmp, "statisch")
+            static = []
+            for site in self._iter(spath, "energyInfrastructureSite"):
+                doc = {"payload": {"energyInfrastructureTable": {"energyInfrastructureSite": site}}}
+                static += list(parse_static(doc, self.name, self.country))
+            dyn = {}
+            if self.dynamic_url:
+                try:
+                    dpath = self._fetch(self.dynamic_url, tmp, "dynamisch")
+                    for ss in self._iter(dpath, "energyInfrastructureSiteStatus"):
+                        dyn.update(parse_dynamic({"payload": {"energyInfrastructureSiteStatus": ss}}))
+                except Exception as exc:  # Status/Preis-Datei fehlt -> Standorte trotzdem zeigen
+                    log.warning("  Dynamische Datei nicht geladen: %r", exc)
+            log.info("  %d Stationen, %d Ladepunkte mit Status/Preis", len(static), len(dyn))
+            apply_dynamic(writer, static, dyn, self.name)
 
 
 # --------------------------------------------------------------------------- Mobilithek-Pull

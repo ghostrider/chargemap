@@ -26,3 +26,10 @@ type = "fintraffic"
 locations_file = "tests/fixtures/fintraffic/locations.json"
 statuses_file = "tests/fixtures/fintraffic/statuses.json"
 tariffs_file = "tests/fixtures/fintraffic/tariffs.json"
+
+[[source]]
+name = "mobie"
+type = "datex2_xml"
+country = "PT"
+static_url = "tests/fixtures/mobie/static.xml"
+dynamic_url = "tests/fixtures/mobie/status.xml"

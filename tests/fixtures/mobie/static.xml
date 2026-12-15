@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ns4:payload xmlns="http://datex2.eu/schema/3/common" xmlns:ns2="http://datex2.eu/schema/3/facilities" xmlns:ns3="http://datex2.eu/schema/3/energyInfrastructure" xmlns:loc="http://datex2.eu/schema/3/locationReferencing" xmlns:ns4="http://datex2.eu/schema/3/d2Payload" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:type="ns3:EnergyInfrastructureTablePublication" lang="pt">
+  <publicationTime>2026-12-15T10:00:00Z</publicationTime>
+  <publicationCreator><country>pt</country><nationalIdentifier>MOBIE</nationalIdentifier></publicationCreator>
+  <ns3:energyInfrastructureTable id="MOBIE" version="1">
+    <ns3:energyInfrastructureSite id="EZC-AMD-00051" version="1">
+      <ns2:name><values><value lang="pt">Amadora Centro</value></values></ns2:name>
+      <ns2:locationReference xsi:type="loc:PointLocation">
+        <loc:pointByCoordinates><loc:pointCoordinates><loc:latitude>38.7536</loc:latitude><loc:longitude>-9.2302</loc:longitude></loc:pointCoordinates></loc:pointByCoordinates>
+        <loc:_pointLocationExtension><ns2:facilityLocation><ns2:address>
+          <ns2:postcode>2700-123</ns2:postcode><ns2:city><values><value lang="pt">Amadora</value></values></ns2:city>
+          <ns2:addressLine order="1"><ns2:text><values><value lang="pt">Rua Elias Garcia 10</value></values></ns2:text></ns2:addressLine>
+        </ns2:address></ns2:facilityLocation></loc:_pointLocationExtension>
+      </ns2:locationReference>
+      <ns2:operator><ns2:name><values><value lang="pt">EZCharge</value></values></ns2:name></ns2:operator>
+      <ns3:energyInfrastructureStation id="EZC-AMD-00051" version="1">
+        <ns3:refillPoint xsi:type="ns3:ElectricChargingPoint" id="AMD-00051-1" version="1">
+          <ns3:currentType>dc</ns3:currentType>
+          <ns3:connector><ns3:connectorType>iec62196T2COMBO</ns3:connectorType><ns3:maxPowerAtSocket>150000</ns3:maxPowerAtSocket></ns3:connector>
+        </ns3:refillPoint>
+        <ns3:refillPoint xsi:type="ns3:ElectricChargingPoint" id="AMD-00051-2" version="1">
+          <ns3:currentType>ac3</ns3:currentType>
+          <ns3:connector><ns3:connectorType>iec62196T2</ns3:connectorType><ns3:maxPowerAtSocket>22000</ns3:maxPowerAtSocket></ns3:connector>
+        </ns3:refillPoint>
+      </ns3:energyInfrastructureStation>
+    </ns3:energyInfrastructureSite>
+  </ns3:energyInfrastructureTable>
+</ns4:payload>

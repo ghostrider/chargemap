@@ -306,6 +306,7 @@ function render(p, truncated) {
     const anyIdle = s.points.some((pt) => pt.connectors.some((c) => c.tariff?.idle_per_min));
     if (anyTime) addChip("+ Zeitpreis", "warn");
     if (anyIdle) addChip("Blockiergebühr", "warn");
+    if (s.points.some((pt) => pt.connectors.some((c) => c.tariff?.plus_fees))) addChip("zzgl. Gebühren & MwSt.", "warn");
     if (s.min_kwh_price != null && s.max_kwh_price != null && s.max_kwh_price > s.min_kwh_price) addChip(`bis ${num(s.max_kwh_price, 2)}`);
     li.querySelector(".est").innerHTML = s.min_estimate == null ? "" : `≈ ${p.kwh} kWh<b>${esc(money(s.min_estimate, s.currency))}</b>`;
     li.querySelector(".head").addEventListener("click", () => select(s.id, false));

@@ -51,7 +51,7 @@ jobs:
 
       # Cache-Busting: Browser laden nach jedem Deploy sofort die neue app.js/style.css
       - name: Versionsnummer an Skripte hängen
-        run: sed -i "s/app\.js\"/app.js?v=${GITHUB_SHA::8}\"/; s/style\.css\"/style.css?v=${GITHUB_SHA::8}\"/" web/index.html
+        run: sed -i "s/app\.js\"/app.js?v=${GITHUB_SHA::8}\"/; s/consent\.js\"/consent.js?v=${GITHUB_SHA::8}\"/; s/style\.css\"/style.css?v=${GITHUB_SHA::8}\"/" web/index.html web/disclaimer.html
 
       - uses: actions/upload-pages-artifact@v3
         with:

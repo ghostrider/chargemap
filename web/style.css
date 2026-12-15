@@ -25,6 +25,34 @@ body { display: flex; flex-direction: column; }
 .brand small { font-weight: 400; color: var(--muted); margin-left: .5rem; font-size: .8rem; }
 .bolt { color: var(--accent); }
 .status { font-size: .75rem; color: var(--muted); text-align: right; }
+.top .right { display: flex; flex-direction: column; align-items: flex-end; gap: .1rem; }
+.top .note { font-size: .75rem; color: #8a5a00; text-decoration: none; white-space: nowrap; }
+.top .note:hover { text-decoration: underline; }
+.brand a { color: inherit; text-decoration: none; }
+
+/* Haftungs-Banner beim ersten Besuch */
+.consent { position: fixed; inset: 0; z-index: 3000; background: rgba(22,24,29,.45); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.consent[hidden] { display: none; }
+.consent-box { background: var(--panel); max-width: 30rem; border-radius: var(--radius); padding: 1rem 1.2rem; box-shadow: 0 8px 30px rgba(0,0,0,.25); border-top: 4px solid #e0b030; line-height: 1.5; }
+.consent-box h2 { margin: .2rem 0 .5rem; font-size: 1.15rem; }
+.consent-box p { margin: .45rem 0; font-size: .92rem; }
+.consent-actions { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .8rem; }
+.consent-actions a { color: var(--accent); font-size: .88rem; }
+.consent-actions button { background: var(--accent); color: #fff; border-color: var(--accent); padding: .4rem 1.1rem; font-weight: 600; cursor: pointer; }
+
+/* Hinweis-Seite */
+body.page { height: auto; display: block; }
+.top .back { font-size: .85rem; color: var(--accent); text-decoration: none; }
+.doc { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.2rem 3rem; line-height: 1.55; background: var(--panel); }
+.doc h1 { font-size: 1.6rem; margin: .2rem 0 .6rem; letter-spacing: -.01em; }
+.doc h2 { font-size: 1.1rem; margin: 1.6rem 0 .4rem; }
+.doc .lead { font-size: 1.02rem; }
+.doc li { margin: .3rem 0; }
+.doc a { color: var(--accent); }
+.doc .liability { border: 1px solid #f0d58a; background: #fff8e4; border-radius: var(--radius); padding: .2rem 1rem .4rem; margin: 1.2rem 0; }
+.doc .liability h2 { margin-top: .8rem; }
+.doc table.src { border-collapse: collapse; width: 100%; font-size: .92rem; }
+.doc table.src th, .doc table.src td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
 
 .demo { background: #fff4d6; border-bottom: 1px solid #f0d58a; padding: .45rem 1rem; font-size: .82rem; }
 #map { background: #e9e7e0 repeating-linear-gradient(0deg, transparent 0 39px, #dcd9d0 39px 40px), repeating-linear-gradient(90deg, transparent 0 39px, #dcd9d0 39px 40px); }

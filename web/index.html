@@ -10,7 +10,10 @@
 <body>
 <header class="top">
   <div class="brand"><span class="bolt">⚡</span> Ladepreise <small>Ad-hoc-Tarife nach AFIR · offen &amp; vergleichbar</small></div>
-  <div class="status" id="dataStatus">…</div>
+  <div class="right">
+    <div class="status" id="dataStatus">…</div>
+    <a class="note" href="disclaimer.html" title="Haftungsausschluss, Hinweise und Datenquellen">Alle Angaben ohne Gewähr · Haftungsausschluss</a>
+  </div>
 </header>
 
 <div class="demo" id="demoBanner" hidden><b>Demo-Daten:</b> Stationen und Preise sind erfunden (Raum Utrecht) bzw. stammen aus den offiziellen Beispieldateien der Mobilithek (Raum Aachen). Echte Preise erscheinen, sobald der Scraper mit echten Quellen läuft.</div>
@@ -97,6 +100,20 @@
     </div>
   </section>
 </main>
+
+<div class="consent" id="consent" hidden role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+  <div class="consent-box">
+    <h2 id="consentTitle">Alle Angaben ohne Gewähr</h2>
+    <p>Die Preise, Kostenschätzungen, Standorte und Verfügbarkeiten auf dieser Seite stammen automatisch aus den Daten der Ladesäulen-Betreiber. Sie können falsch, unvollständig oder veraltet sein. <b>Verbindlich ist allein der Preis an der Ladesäule bzw. in der App des Betreibers.</b></p>
+    <p>Die Nutzung erfolgt auf eigene Verantwortung. Für Schäden aus der Nutzung der angezeigten Informationen – etwa höhere Ladekosten oder vergebliche Fahrten – wird keinerlei Haftung übernommen, soweit gesetzlich zulässig.</p>
+    <div class="consent-actions">
+      <a href="disclaimer.html">Haftungsausschluss &amp; Quellen</a>
+      <button type="button" id="consentOk">Verstanden</button>
+    </div>
+  </div>
+</div>
+
+<script src="consent.js"></script>
 
 <template id="cardTpl">
   <li class="card">

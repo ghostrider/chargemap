@@ -54,9 +54,14 @@ offers = [
   { name = "gridco",     static = 1067437561508200448, dynamic = 1067437725073522688 },
   { name = "eclearing",  static = 1067438340570808320, dynamic = 1067438738404737024 },
   { name = "goetzinger", static = 1066850556684468224 },  # dynamisch beantragt: 1066850156338184192
-  # Beantragt, wartet auf Freigabe:
-  #   GLS Mobility static 1067437185308696576 / dynamic 1067437332436320256
-  #   TC-Backend static 1067437952547561472 / dynamic 1067438099620675584
+  { name = "gls",        static = 1067437185308696576, dynamic = 1067437332436320256 },
+  { name = "tcbackend",  static = 1067437952547561472, dynamic = 1067438099620675584 },
+  { name = "swleipzig",  static = 1069631975672471552 },
+  { name = "hkoch",      static = 1069633387940765696, dynamic = 1069633672050548736 },
+  # Beantragt, wartet auf Freigabe (Angebots-IDs; Abo-IDs stehen nach Freigabe unter "Meine Abonnements"):
+  #   MAHLE chargeBIG Angebot stat 1066794392148152320 / dyn 1066794831916720128
+  #   EAAZE Angebot stat 980426161955500032 / dyn 980425456721260544
+  #   innocept Angebot stat 1019404392733597696 / dyn 1026876702612758528
   #   X4Energy Ladepark Netphen 1066850725996142592, TEST LOCAL ECHS DYNAMIC 1067229679764307968
 ]
 
